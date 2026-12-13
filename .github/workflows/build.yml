@@ -1,0 +1,56 @@
+# Compile le .dmg (macOS, Intel + Apple Silicon) et publie la PWA (Android) à chaque push sur main, ou à la demande.
+# CI = « npm run build:ci » : identique à « npm run build » sauf gen-brand (qui exige les sources de logos, jamais publiées).
+# Les logos générés (app/assets/brand, app/assets/icons, src-tauri/icons) sont versionnés.
+name: build
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run test:unit
+      - run: npm run build:ci
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+  pages:
+    needs: tests
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    concurrency: { group: pages, cancel-in-progress: false }
+    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+  dmg:
+    needs: tests
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: 'aarch64-apple-darwin,x86_64-apple-darwin' }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: src-tauri }
+      - run: node scripts/build-worklet.mjs
+      - run: npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles dmg
+      - name: Vérifie le .dmg (présence et architectures)
+        run: |
+          DMG=$(ls src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg)
+          ls -lh "$DMG"
+          hdiutil attach "$DMG" -mountpoint /tmp/dmgcheck -nobrowse -quiet
+          BIN=$(find /tmp/dmgcheck -path '*Contents/MacOS/*' -type f | head -1)
+          echo "binaire : $BIN"
+          lipo -archs "$BIN"
+          hdiutil detach /tmp/dmgcheck -quiet
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BUBU-LARSEN-dmg
+          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error

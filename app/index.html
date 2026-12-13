@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BUBU LARSEN — Studio TRC</title>
+  <meta name="description" content="Riffs, tablatures, laboratoire sonore et matériel pour guitaristes.">
+  <meta name="theme-color" content="#11100F">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bubu Larsen">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/Anton-Regular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="assets/brand/bubu-logo-sm.png" as="image">
+  <link rel="preload" href="assets/fonts/Inter-Regular.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/views.css">
+  <link rel="stylesheet" href="css/tabed.css">
+  <link rel="stylesheet" href="css/drawn.css">
+  <link rel="stylesheet" href="css/atelier.css">
+  <link rel="stylesheet" href="css/noise.css">
+  <link rel="stylesheet" href="css/lab-tools.css">
+  <link rel="stylesheet" href="css/archive-tools.css">
+  <link rel="stylesheet" href="css/song.css">
+</head>
+<body>
+  <!-- Filtre d'encre : bords légèrement érodés pour sceaux et estampilles -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/>
+    </filter>
+  </svg>
+
+  <div id="splash" aria-hidden="true"><div><img src="assets/brand/bubu-logo.png" alt="" width="1000" height="620"><small>Studio TRC</small></div></div>
+
+  <a class="sr-only" href="#view">Aller au contenu</a>
+  <div id="app">
+    <nav id="nav" aria-label="Navigation principale">
+      <a class="brand" href="#/" aria-label="BUBU LARSEN — accueil">
+        <img class="brand__logo" src="assets/brand/bubu-logo-sm.png" alt="BUBU LARSEN" width="420" height="260">
+      </a>
+      <div class="nav__group">
+        <div class="nav__label">Atelier</div>
+        <a class="nav__item" href="#/" data-route="home"><span class="nav__num">00</span>Accueil</a>
+        <a class="nav__item" href="#/vault" data-route="vault"><span class="nav__num">01</span><span>Riff<span class="nav__br"> </span>Vault</span></a>
+        <a class="nav__item" href="#/lab" data-route="lab"><span class="nav__num">02</span><span>Riff<span class="nav__br"> </span>Lab</span></a>
+        <a class="nav__item" href="#/archive" data-route="archive"><span class="nav__num">03</span><span>Tone<span class="nav__br"> </span>Archive</span></a>
+      </div>
+      <div class="nav__group nav__item--desktop">
+        <div class="nav__label">Espaces</div>
+        <a class="nav__item nav__item--small" href="#/space/monastr" data-route="space:monastr"><span class="nav__num">M</span>Monastr</a>
+        <a class="nav__item nav__item--small" href="#/space/plastmassa" data-route="space:plastmassa"><span class="nav__num">P</span>Plastmassa</a>
+      </div>
+      <div class="nav__spacer"></div>
+      <div class="nav__foot">
+        <a class="btn btn--sm" href="#/data" data-route="data">Sauvegardes</a>
+      </div>
+    </nav>
+    <div id="main">
+      <main id="view" tabindex="-1" aria-live="polite"></main>
+      <footer id="foot">
+        <div class="foot__sig"><b>Designed &amp; developed by Studio TRC</b><span>BUBU LARSEN</span></div>
+        <a class="foot__data btn btn--sm" href="#/data" data-route="data">Sauvegardes</a>
+        <img class="foot__label" src="assets/brand/label-pere.png" alt="Counteract Records" width="360" height="360">
+      </footer>
+    </div>
+  </div>
+  <div id="toasts" aria-live="polite"></div>
+  <noscript><p style="padding:24px">BUBU LARSEN a besoin de JavaScript.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

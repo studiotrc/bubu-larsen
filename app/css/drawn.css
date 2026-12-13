@@ -1,0 +1,43 @@
+/* GÉNÉRÉ par scripts/gen-art-ui.mjs — ne pas éditer à la main. Cadres dessinés (border-image) : quatre variantes de tracé par état. */
+.btn:not(.btn--ghost):nth-child(4n+1) { border-image-source: url('../assets/ui/frame-a-ash.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+1):hover { border-image-source: url('../assets/ui/frame-a-chalk.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+1):is(.is-on, [aria-pressed='true']) { border-image-source: url('../assets/ui/frame-a-chalk.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+1).btn--solid { border-image-source: url('../assets/ui/frame-a-ink.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+1).btn--rec:not(.btn--solid) { border-image-source: url('../assets/ui/frame-a-red.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+1).btn--amber { border-image-source: url('../assets/ui/frame-a-amber.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+1):active:not([disabled]):not([aria-disabled='true']) { border-image-source: url('../assets/ui/frame-a-chalk.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+1):is([disabled], [aria-disabled='true']) { border-image-source: url('../assets/ui/frame-a-dim.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+2) { border-image-source: url('../assets/ui/frame-b-ash.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+2):hover { border-image-source: url('../assets/ui/frame-b-chalk.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+2):is(.is-on, [aria-pressed='true']) { border-image-source: url('../assets/ui/frame-b-chalk.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+2).btn--solid { border-image-source: url('../assets/ui/frame-b-ink.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+2).btn--rec:not(.btn--solid) { border-image-source: url('../assets/ui/frame-b-red.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+2).btn--amber { border-image-source: url('../assets/ui/frame-b-amber.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+2):active:not([disabled]):not([aria-disabled='true']) { border-image-source: url('../assets/ui/frame-b-chalk.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+2):is([disabled], [aria-disabled='true']) { border-image-source: url('../assets/ui/frame-b-dim.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+3) { border-image-source: url('../assets/ui/frame-c-ash.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+3):hover { border-image-source: url('../assets/ui/frame-c-chalk.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+3):is(.is-on, [aria-pressed='true']) { border-image-source: url('../assets/ui/frame-c-chalk.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+3).btn--solid { border-image-source: url('../assets/ui/frame-c-ink.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+3).btn--rec:not(.btn--solid) { border-image-source: url('../assets/ui/frame-c-red.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+3).btn--amber { border-image-source: url('../assets/ui/frame-c-amber.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+3):active:not([disabled]):not([aria-disabled='true']) { border-image-source: url('../assets/ui/frame-c-chalk.svg'); }
+.btn:not(.btn--ghost):nth-child(4n+3):is([disabled], [aria-disabled='true']) { border-image-source: url('../assets/ui/frame-c-dim.svg'); }
+.btn:not(.btn--ghost):nth-child(4n) { border-image-source: url('../assets/ui/frame-d-ash.svg'); }
+.btn:not(.btn--ghost):nth-child(4n):hover { border-image-source: url('../assets/ui/frame-d-chalk.svg'); }
+.btn:not(.btn--ghost):nth-child(4n):is(.is-on, [aria-pressed='true']) { border-image-source: url('../assets/ui/frame-d-chalk.svg'); }
+.btn:not(.btn--ghost):nth-child(4n).btn--solid { border-image-source: url('../assets/ui/frame-d-ink.svg'); }
+.btn:not(.btn--ghost):nth-child(4n).btn--rec:not(.btn--solid) { border-image-source: url('../assets/ui/frame-d-red.svg'); }
+.btn:not(.btn--ghost):nth-child(4n).btn--amber { border-image-source: url('../assets/ui/frame-d-amber.svg'); }
+.btn:not(.btn--ghost):nth-child(4n):active:not([disabled]):not([aria-disabled='true']) { border-image-source: url('../assets/ui/frame-d-chalk.svg'); }
+.btn:not(.btn--ghost):nth-child(4n):is([disabled], [aria-disabled='true']) { border-image-source: url('../assets/ui/frame-d-dim.svg'); }
+.panel:nth-child(2n+1) { border-image-source: url('../assets/ui/panel-a-ash.svg'); }
+body[data-mod='vault'] .panel:nth-child(2n+1) { border-image-source: url('../assets/ui/panel-a-ash.svg'); }
+body[data-mod='lab'] .panel:nth-child(2n+1) { border-image-source: url('../assets/ui/panel-a-chalk.svg'); }
+body[data-mod='archive'] .panel:nth-child(2n+1) { border-image-source: url('../assets/ui/panel-a-ash.svg'); }
+.panel:nth-child(2n+1).panel--ink { border-image-source: url('../assets/ui/panel-a-dim.svg'); }
+.panel:nth-child(2n) { border-image-source: url('../assets/ui/panel-b-ash.svg'); }
+body[data-mod='vault'] .panel:nth-child(2n) { border-image-source: url('../assets/ui/panel-b-ash.svg'); }
+body[data-mod='lab'] .panel:nth-child(2n) { border-image-source: url('../assets/ui/panel-b-chalk.svg'); }
+body[data-mod='archive'] .panel:nth-child(2n) { border-image-source: url('../assets/ui/panel-b-ash.svg'); }
+.panel:nth-child(2n).panel--ink { border-image-source: url('../assets/ui/panel-b-dim.svg'); }

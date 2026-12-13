@@ -1,0 +1,13 @@
+.ver { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--anthracite); }
+.diffbars { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.dbar { min-width: 30px; padding: 4px 6px; text-align: center; font: 13px var(--font-data); background: var(--anthracite); color: var(--cendre); }
+.dbar--changed { background: #5c1470; color: var(--blanc); }
+.dbar--added { background: #f04a26; color: var(--charbon); }
+.dbar--removed { background: #7a1c1c; color: var(--blanc); text-decoration: line-through; }
+.diff--add { color: var(--craie); border-left: 3px solid #fca22a; padding-left: 8px; } .diff--rem { color: var(--cendre); border-left: 3px solid #7a1c1c; padding-left: 8px; }
+.songsec { display: grid; gap: 12px; padding: 14px; }
+.songsec__head { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.songsec__head input[type=text] { flex: 1 1 160px; min-width: 0; }
+.songitem { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--anthracite); }
+.songitem__t { flex: 1 1 200px; font-weight: 600; }
+.songsec__note { width: 100%; }

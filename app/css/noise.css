@@ -1,0 +1,99 @@
+/* NOISE GENERATOR — console de sound design (RIFF LAB). Utilise les jetons de base.css ; contrôles ≥ 44 px au toucher. */
+.nz { --nz-gap: 14px; }
+.nz-l1 { display: grid; gap: 18px; padding: 16px 18px; }
+.nz-l1__macros { display: grid; gap: 8px; }
+.nz-bar { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+.nz-l2 { display: grid; gap: 14px; }
+.nz-l2__row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; align-items: center; }
+.nz-l2__row .kicker { color: var(--cendre); }
+.nz-modepanel { display: grid; gap: 8px; padding: 10px 0 10px 14px; border-left: 3px solid var(--craie); }
+.nz-modepanel__head { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; }
+.nz-modepanel__head .muted { font-size: 14px; }
+.nz-bar__main { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.nz-play { min-width: 150px; min-height: 56px; font-size: 18px; }
+.nz-panic { min-height: 56px; font-size: 16px; letter-spacing: 0.12em; }
+.nz-panic.is-on { outline: 3px solid var(--blanc); outline-offset: 3px; }
+.nz-status { font-size: 13px; letter-spacing: 0.14em; color: var(--cendre); }
+.nz-modes { display: flex; gap: 8px; flex-wrap: wrap; }
+.nz .btn[aria-pressed='true'] { background: var(--anthracite); color: var(--blanc); box-shadow: inset 0 -3px 0 var(--feu); }
+.nz .nz-mode[aria-pressed='true'] { background: var(--craie); color: var(--charbon); box-shadow: none; }
+.nz .nz-onoff[aria-pressed='true'] { box-shadow: inset 0 -3px 0 var(--feu); }
+.nz .nz-onoff[aria-pressed='false'] { color: var(--cendre); }
+.nz-mode { min-height: 44px; letter-spacing: 0.14em; }
+.nz-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.nz-row > select { flex: 1 1 220px; min-width: 0; }
+.nz-seed { flex: 0 0 160px; width: 160px !important; min-height: 44px; }
+.nz-macros { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 18px; }
+.nz-macros-wrap { padding: 12px 0; }
+.nz-zone { display: grid; gap: 14px; padding-top: 12px; }
+.nz-zone__head { display: flex; align-items: center; gap: 16px; }
+.nz-zone__num { font-size: clamp(36px, 7vw, 56px); line-height: 0.9; opacity: 0.7; }
+.nz-zone { margin-top: 10px; }
+.nz-zone__head .kicker { color: var(--cendre); }
+.nz-card { display: grid; gap: 10px; padding: 12px 14px; }
+.nz-card.is-bypassed { opacity: 0.55; }
+.nz-card__head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.nz-card__name { font-family: var(--font-data); letter-spacing: 0.1em; text-transform: uppercase; flex: 1 1 140px; min-width: 0; }
+.nz-card__lvl { flex: 1 1 200px; min-width: 150px; }
+.nz-card__body[hidden] { display: none; }
+.nz-card__body { display: grid; gap: 14px; }
+.nz-move { display: flex; flex-direction: column; gap: 4px; }
+.nz-move .is-off { opacity: 0.35; }
+.nz-par { font-style: normal; color: var(--cendre); font-size: 12px; }
+.nz-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px 20px; }
+.nz-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.nz-param { display: grid; gap: 4px; min-width: 0; }
+.nz-param__head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.nz-param .label { font-size: 12px; }
+.nz-val { color: var(--craie); font-size: 13px; white-space: nowrap; }
+.nz-param.is-locked { opacity: 0.6; }
+.nz-param select, .nz-param .nz-toggle { min-height: 44px; }
+.nz-cv { width: 100%; display: block; background: var(--charbon); }
+.nz-cv--meters { height: 84px; } .nz-cv--spg { height: 220px; } .nz-cv--scope { height: 90px; }
+.nz-spg { position: relative; background: var(--charbon); }
+.nz-spg__tick { position: absolute; right: 4px; font-size: 11px; line-height: 14px; color: var(--craie); opacity: 0.8; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; }
+.nz-spg__scale { position: absolute; left: 6px; top: 4px; font-size: 11px; color: var(--cendre); }
+.nz-curve { width: 160px; height: 90px; max-width: 100%; }
+.nz-mask { width: 100%; height: 150px; display: block; touch-action: none; cursor: crosshair; }
+.nz-gauge { position: relative; height: 14px; background: var(--anthracite); }
+.nz-gauge i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--therm-5); transition: width 60ms linear; }
+.nz-gauge.is-guard i { background: var(--therm-4); }
+.nz-modbar { position: relative; width: 90px; height: 12px; background: var(--anthracite); flex: 0 0 90px; }
+.nz-modbar::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--cendre); }
+.nz-modfill { position: absolute; top: 0; bottom: 0; background: var(--therm-5); }
+.nz-route { display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 1fr) auto; gap: 10px; align-items: center; }
+.nz-route__name { font-size: 12px; overflow-wrap: anywhere; }
+.nz-matrix { display: grid; grid-template-columns: minmax(96px, auto) repeat(4, 1fr); gap: 8px; align-items: center; }
+.nz-matrix .btn { min-height: 44px; padding-inline: 6px; }
+.nz-prev { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 6px 0; }
+.nz-lin { padding: 10px 12px; display: grid; gap: 8px; }
+.nz-lin__head { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .nz-l2__row { grid-template-columns: 1fr; gap: 6px; }
+  .nz-l1 { padding: 12px; }
+  .nz-play, .nz-panic { flex: 1 1 140px; }
+  .nz-route { grid-template-columns: 1fr; }
+  .nz-matrix { grid-template-columns: minmax(70px, auto) repeat(4, 1fr); gap: 6px; }
+  .nz-matrix .btn { font-size: 11px; letter-spacing: 0; }
+  .nz-grid { grid-template-columns: 1fr; }
+  .nz-card__head .btn { min-height: 44px; }
+}
+
+.nz-spg { display: block; width: 100%; }
+.nz-spg .nz-cv { display: block; width: 100%; height: 220px; }
+.nz .btn--solid { background-image: none; }
+.nz-grid2 > * { min-width: 0; }
+.nz-panic { background: transparent; color: var(--blanc); }
+.nz-spg { outline: 1px solid var(--cendre); outline-offset: 0; background: #0b0a0a; }
+
+/* ---- OUTILS (Pedalboard · Instrument · Autopsie · Collision) : neutre, le rose reste réservé aux actions principales ---- */
+.nz-pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.nz-pad { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 76px; padding: 8px 4px; touch-action: manipulation; user-select: none; }
+.nz-pad b { font-size: 1.15rem; letter-spacing: .04em; }
+.nz-pad span, .nz-pad i { font-size: .72rem; font-style: normal; }
+.nz-pad:active { background: var(--panneau); border-color: var(--craie); }
+.nz-pb__row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--cendre) 35%, transparent); }
+.nz-pb__row .note { flex: 1 1 220px; margin: 0; }
+.nz-pb__row strong { min-width: 9ch; }
+#nz-tools .nz-row { flex-wrap: wrap; }
+@media (max-width: 520px) { .nz-pads { grid-template-columns: repeat(4, 1fr); } .nz-pad { min-height: 64px; } }

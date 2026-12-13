@@ -1,0 +1,22 @@
+.fx-plot { position: relative; background: #0b0a0a; outline: 1px solid var(--cendre); touch-action: none; cursor: crosshair; user-select: none; }
+.fx-wave, .fx-spg { display: block; width: 100%; }
+.fx-wave { height: 150px; } .fx-spg { height: 240px; border-top: 1px solid var(--anthracite); }
+.fx-time { display: flex; justify-content: space-between; font-size: 12px; color: var(--cendre); margin-bottom: 4px; }
+.fx-bands, .fx-sel { position: absolute; inset: 0; pointer-events: none; }
+.fx-band { position: absolute; top: 0; bottom: 0; background: rgba(233,229,220,0.13); border-left: 1px solid var(--craie); border-right: 1px solid var(--craie); }
+.fx-band span { position: absolute; top: 2px; left: 4px; font: 11px var(--font-data); color: var(--craie); white-space: nowrap; text-shadow: 0 0 3px #000; }
+.fx-sel { background: rgba(247,243,233,0.22); border: 1px solid var(--blanc); inset: 0 auto 0 0; }
+.live-tuner { display: grid; gap: 10px; justify-items: center; padding: 16px 0; }
+.live-note { font-size: clamp(64px, 14vw, 120px); line-height: 1; }
+.live-gauge { position: relative; width: min(560px, 100%); height: 22px; background: var(--panneau); outline: 1px solid var(--cendre); }
+.live-gauge__mid { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: var(--craie); }
+.live-needle { position: absolute; top: 0; bottom: 0; width: 6px; margin-left: -3px; background: var(--craie); left: 50%; transition: left 80ms linear; }
+.live-needle.is-ok { background: var(--feu); }
+.live-strings { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.live-str { padding: 6px 12px; font: 16px var(--font-data); color: var(--cendre); outline: 1px solid var(--anthracite); }
+.live-str.is-near { color: var(--charbon); background: var(--craie); }
+.live-bar { position: relative; height: 16px; background: var(--panneau); outline: 1px solid var(--cendre); }
+.live-bar__rms { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--therm-4, #f04a26); }
+.live-bar__peak { position: absolute; top: -2px; bottom: -2px; width: 3px; left: 0; background: var(--blanc); }
+.live-levels { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.live-levels .is-hot { color: var(--feu); font-weight: 700; }

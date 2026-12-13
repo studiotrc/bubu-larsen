@@ -1,0 +1,22 @@
+{
+  "name": "underground-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BUBU LARSEN — environnement de travail musical local-first (Studio TRC)",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/gen-art.mjs && node scripts/gen-art-lab.mjs && node scripts/gen-art-ui.mjs && node scripts/gen-brand.mjs && node scripts/build-worklet.mjs && node scripts/build.mjs",
+    "stamp": "node scripts/build-worklet.mjs && node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs 5173",
+    "test:unit": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "test": "npm run test:unit && npm run test:e2e",
+    "tauri:dev": "cargo tauri dev",
+    "tauri:build": "cargo tauri build --bundles dmg",
+    "build:ci": "node scripts/gen-art.mjs && node scripts/gen-art-lab.mjs && node scripts/gen-art-ui.mjs && node scripts/build-worklet.mjs && node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0",
+    "sharp": "^0.33.0"
+  }
+}

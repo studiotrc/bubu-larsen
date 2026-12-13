@@ -1,0 +1,156 @@
+/* BUBU LARSEN — ambiances et mise en page « atelier × laboratoire ».
+   Chaque module a sa couleur d'identité (--mod) et son atmosphère : VAULT = page de carnet (lignes, marge rouge, surligneur ambre),
+   LAB = console thermique (réticules, rampe froid → chaud, orange), ARCHIVE = carnet technique (pointillés d'inventaire, jaune minéral).
+   Les traits (règles, cadres, hachures) viennent de assets/ui : tracés dessinés, jamais un filtre. */
+
+body[data-mod] { --mod: var(--craie); } /* neutre : le rose n'est qu'un repère d'accent (action principale, état actif) */
+
+:focus-visible { outline: 2px dashed var(--feu); outline-offset: 3px; }
+body::after { opacity: 0.03; }
+
+/* ---------- Fonds d'ambiance ---------- */
+body[data-mod='vault'] #view { background: url('../assets/ui/paper-lines.svg') 0 6px / 360px 36px repeat; position: relative; }
+body[data-mod='vault'] #view::before { content: ''; position: absolute; left: 22px; top: 0; bottom: 0; width: 8px; background: url('../assets/ui/margin-line.svg') repeat-y center top / 8px 400px; pointer-events: none; }
+body[data-mod='lab'] #view { background: radial-gradient(70% 38% at 92% 0%, rgba(243, 150, 192, 0.10), transparent 70%), url('../assets/ui/grid-lab.svg') 0 0 / 160px 160px repeat; }
+body[data-mod='archive'] #view { background: url('../assets/ui/dots-archive.svg') 0 0 / 56px 56px repeat; }
+
+/* ---------- Navigation ---------- */
+.brand { border-bottom: 0; background: url('../assets/ui/rule-ash.svg') left bottom / 240px 10px repeat-x; padding-bottom: 20px; }
+.brand__sub span { color: var(--cendre); }
+.nav__group { padding: 16px 0 6px; }
+.nav__label { color: var(--cendre); }
+.nav__item { border-top: 0; background: url('../assets/ui/rule-ash.svg') left top -4px / 240px 10px repeat-x; padding: 13px 20px 10px; }
+.nav__item:last-child { border-bottom: 0; }
+.nav__item .nav__num { color: var(--cendre); }
+.nav__item:hover { background-color: var(--anthracite); }
+.nav__item[aria-current='page'] { background: var(--anthracite); color: var(--blanc); box-shadow: inset 5px 0 0 var(--feu); clip-path: polygon(0 0, 100% 2%, 99% 52%, 100% 100%, 0 97%, 1.5% 48%); }
+.nav__item[aria-current='page'] .nav__num { color: var(--noir); }
+.nav__item[aria-current='page']::after { right: 14px; width: 9px; height: 9px; margin-top: -4px; border-radius: 50%; background: var(--noir); }
+.nav__foot { border-top: 0; background: url('../assets/ui/rule-ash.svg') left top / 240px 10px repeat-x; padding-top: 22px; }
+
+/* ---------- En-têtes de page ---------- */
+.pagehead { border-top: 0; border-bottom: 0; padding-top: 42px; padding-bottom: 30px; background: url('../assets/ui/rule-ash.svg') left bottom / 240px 10px repeat-x; }
+.pagehead::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 10px; background: url('../assets/ui/rule-chalk.svg') left center / 240px 10px repeat-x; }
+body[data-mod='vault'] .pagehead::after { background-image: url('../assets/ui/rule-amber.svg'); }
+body[data-mod='lab'] .pagehead::after { background-image: url('../assets/ui/rule-fire.svg'); }
+body[data-mod='archive'] .pagehead::after { background-image: url('../assets/ui/rule-mineral.svg'); }
+body[data-mod='lab'] .pagehead { background: url('../assets/ui/thermal-strip.svg') left bottom / 100% 22px no-repeat; padding-bottom: 38px; }
+.pagehead::before, .formhead::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.5; background: no-repeat right center / cover;
+  -webkit-mask-image: linear-gradient(90deg, transparent 12%, #000 70%); mask-image: linear-gradient(90deg, transparent 12%, #000 70%); }
+body[data-mod='vault'] :is(.pagehead, .formhead)::before { background-image: url('../assets/ui/hero-vault.svg'); }
+body[data-mod='lab'] :is(.pagehead, .formhead)::before { background-image: url('../assets/ui/hero-lab.svg'); opacity: 0.85; }
+body[data-mod='archive'] :is(.pagehead, .formhead)::before { background-image: url('../assets/ui/hero-archive.svg'); opacity: 0.55; }
+.pagehead .kicker { background: none; color: var(--cendre); padding: 0 0 0 16px; position: relative; }
+.pagehead .kicker::before { content: ''; position: absolute; left: 0; top: 50%; width: 7px; height: 7px; margin-top: -4px; background: var(--feu); }
+.formhead { border-top: 0; padding-top: 22px; background: url('../assets/ui/rule-ash.svg') left top / 240px 10px repeat-x; }
+body[data-mod='vault'] .formhead { background-image: url('../assets/ui/rule-amber.svg'); }
+body[data-mod='lab'] .formhead { background-image: url('../assets/ui/rule-fire.svg'); }
+body[data-mod='archive'] .formhead { background-image: url('../assets/ui/rule-mineral.svg'); }
+
+/* ---------- Sections et registres : séparateurs tracés ---------- */
+.sec__head h2 { background: url('../assets/ui/rule-chalk.svg') left bottom / 100% 8px no-repeat; color: var(--blanc); padding: 4px 18px 12px 0; }
+.sec__head::after { border-top: 0; height: 10px; background: url('../assets/ui/rule-ash.svg') left center / 240px 10px repeat-x; }
+.ledger { border-top: 0; background: url('../assets/ui/rule-chalk.svg') left top -4px / 240px 10px repeat-x; padding-top: 6px; }
+body[data-mod='vault'] .ledger { background-image: url('../assets/ui/rule-amber.svg'); }
+body[data-mod='lab'] .ledger { background-image: url('../assets/ui/rule-fire.svg'); }
+body[data-mod='archive'] .ledger { background-image: url('../assets/ui/rule-mineral.svg'); }
+.ledger__row { border-bottom: 0; background: url('../assets/ui/rule-faint.svg') left bottom -5px / 240px 10px repeat-x; }
+a.ledger__row:hover, .ledger__row.is-link:hover { box-shadow: inset 4px 0 0 var(--mod); background-color: var(--anthracite); }
+a.ledger__row:hover .ledger__title { color: var(--blanc); }
+.ledger__lead { border-bottom-color: var(--cendre); }
+@media (min-width: 701px) { body[data-mod='vault'] .ledger__row::before { color: var(--ambre); } }
+.empty { border: 0; background: url('../assets/ui/rule-ash.svg') left top / 240px 10px repeat-x, url('../assets/ui/rule-ash.svg') left bottom / 240px 10px repeat-x; padding: 26px 20px; }
+.tag { border-color: var(--cendre); }
+.tag--solid { background: var(--mod); color: var(--noir); border-color: var(--mod); }
+.alert { border: 0; background: var(--noir) url('../assets/ui/rule-chalk.svg') left top / 240px 10px repeat-x; padding-top: 20px; }
+.alert--warn { border-left: 0; background-image: url('../assets/ui/rule-fire.svg'); }
+
+/* ---------- Panneaux par module ---------- */
+body[data-mod='lab'] .panel { background-image: none;}
+body[data-mod='lab'] .panel::before { content: '+'; position: absolute; top: 4px; right: 6px; font-family: var(--font-data); font-size: 16px; line-height: 1; color: var(--cendre); }
+body[data-mod='archive'] .panel:not(.panel--ivory):not(.panel--ink) { background-image: url('../assets/ui/dots-archive.svg'); background-size: 56px 56px; }
+.panel--ivory { background: var(--ivoire); }
+
+/* ---------- Niveau 3 : tiroirs « avancé » ---------- */
+.drawer, .filters { border: 0; background: url('../assets/ui/rule-ash.svg') left top / 240px 10px repeat-x; margin: 18px 0 6px; padding-top: 8px; }
+.drawer > summary, .filters > summary { cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 4px; font-family: var(--font-data); font-weight: 700; letter-spacing: 0.14em; font-size: 14px; text-transform: uppercase; list-style: none; }
+.drawer > summary::-webkit-details-marker, .filters > summary::-webkit-details-marker { display: none; }
+.drawer > summary::before, .filters > summary::before { content: '+'; display: inline-block; width: 20px; font-size: 24px; line-height: 1; color: var(--mod); text-align: center; }
+.drawer[open] > summary::before, .filters[open] > summary::before { content: '–'; }
+.drawer > summary:hover, .filters > summary:hover { color: var(--blanc); }
+.drawer > .stack, .drawer > div { padding-bottom: 8px; }
+
+/* ---------- Accueil ---------- */
+.hero { border-top: 0; border-bottom: 0; background: url('../assets/ui/rule-chalk.svg') left top / 240px 10px repeat-x, url('../assets/ui/rule-ash.svg') left bottom / 240px 10px repeat-x; padding-top: 22px; }
+.hero__art { opacity: 0.8; -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000 68%); mask-image: linear-gradient(90deg, transparent 30%, #000 68%); }
+.hero__art img { object-fit: cover; object-position: right center; }
+.hero__meta .row { background: transparent; }
+.quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; border: 0; margin-top: 26px; }
+.quick .btn { min-height: 86px; border-width: 8px; font-family: var(--font-title); font-weight: 400; font-size: 28px; letter-spacing: 0.04em; flex-direction: column; gap: 6px; }
+.quick .btn small { font-family: var(--font-data); font-size: 13px; letter-spacing: 0.14em; font-weight: 700; opacity: 0.9; }
+.quick .btn--rec { flex-direction: column; }
+.quick .btn--rec::before { position: absolute; left: 14px; top: 14px; }
+.mods--lead { margin-top: 34px; gap: 20px; }
+.mod { padding: 0 0 12px; border: 10px solid transparent; border-image: url('../assets/ui/panel-a-ash.svg') 12 stretch; background: var(--panneau); background-clip: padding-box; }
+.mod:hover { border-image-source: url('../assets/ui/panel-a-chalk.svg'); background-color: var(--anthracite); }
+.mod--lab:hover { border-image-source: url('../assets/ui/panel-a-fire.svg'); }
+.mod--vault:hover { border-image-source: url('../assets/ui/panel-a-amber.svg'); }
+.mod--archive:hover { border-image-source: url('../assets/ui/panel-a-mineral.svg'); }
+.mod__art { aspect-ratio: 16 / 8; border-bottom: 0; background: var(--noir); }
+.mod__art img { object-fit: cover; object-position: right center; }
+.mod--lab .mod__art img { object-position: 40% center; }
+.mod__n { color: var(--mod); }
+.mod--vault, .mod--lab, .mod--archive { --mod: var(--craie); }
+.mods--lead .mod__t { font-size: clamp(40px, 4.4vw, 56px); }
+.mod__d { font-size: 15px; opacity: 0.85; }
+.space { border: 10px solid transparent; border-image: url('../assets/ui/panel-b-ash.svg') 12 stretch; background-clip: padding-box; }
+.space--monastr { background-color: var(--noir); background-image: radial-gradient(80% 100% at 100% 100%, rgba(217, 112, 159, 0.22), transparent 70%); }
+.space--plastmassa { border-image-source: url('../assets/ui/panel-b-fire.svg'); }
+.space:hover { outline: 0; border-image-source: url('../assets/ui/panel-b-chalk.svg'); }
+.space--plastmassa:hover { border-image-source: url('../assets/ui/panel-b-fire.svg'); filter: brightness(1.05); }
+.stats { border: 0; background: url('../assets/ui/rule-chalk.svg') left top / 240px 10px repeat-x, url('../assets/ui/rule-ash.svg') left bottom / 240px 10px repeat-x; padding: 6px 0; }
+.stat { border-right: 0; }
+.stat b { color: var(--mod); }
+
+/* ---------- Fenêtres, notifications ---------- */
+dialog.modal { border: 10px solid transparent; border-image: url('../assets/ui/panel-b-chalk.svg') 12 stretch; background: var(--noir); background-clip: padding-box; box-shadow: none; }
+.modal__head { background: var(--mod); }
+.toast { border: 0; box-shadow: none; background: var(--ivoire); clip-path: polygon(0 3%, 99% 0, 100% 96%, 1% 100%); padding: 12px 18px; }
+.toast--err { background: var(--braise); color: var(--blanc); outline: 0; }
+.toast--err button { border-color: var(--blanc); color: var(--blanc); }
+.chordchip--active, .chordchip--active:hover { background: var(--mod); border-color: var(--mod); }
+.tab[aria-selected='true'] { background: var(--anthracite); border-color: var(--craie); color: var(--blanc); box-shadow: inset 0 -4px 0 var(--feu); }
+.move--tonic { background: var(--mod); }
+.link__idx { background: var(--mod); }
+
+/* ---------- Mobile : pas un bureau compressé — barre de touches en bas, cartes horizontales, boutons larges ---------- */
+@media (max-width: 899px) {
+  #nav .nav__item { background-image: none; clip-path: none; border-right: 1px solid var(--ligne); }
+  #nav .nav__item[aria-current='page'] { clip-path: none; box-shadow: inset 0 -5px 0 var(--noir); }
+  #nav .nav__item[aria-current='page']::after { display: none; }
+  .quick { grid-template-columns: 1fr; gap: 10px; }
+  .quick .btn { min-height: 64px; flex-direction: row; justify-content: space-between; font-size: 26px; padding-left: 36px; }
+  .mods--lead { gap: 12px; }
+  .mods--lead .mod { display: grid; grid-template-columns: 34% 1fr; padding: 0; align-items: stretch; }
+  .mods--lead .mod__art { aspect-ratio: auto; min-height: 112px; height: 100%; }
+  .mods--lead .mod__body { padding: 8px 6px 8px 12px; align-content: center; }
+  .mods--lead .mod__t { font-size: 34px; }
+  .pagehead { padding-top: 34px; }
+  body[data-mod='vault'] #view::before { left: 6px; }
+}
+@media (max-width: 700px) {
+  .quick .btn { font-size: 24px; }
+  .panel { border-width: 8px; padding: 8px 8px; }
+}
+
+/* Aplats orange : découpés à la main (quatre silhouettes alternées) */
+.btn--solid:nth-child(4n+1) { clip-path: polygon(0 9%, 2% 0, 30% 3%, 64% 0, 100% 3%, 98% 46%, 100% 100%, 66% 96%, 34% 100%, 3% 96%, 1% 52%); }
+.btn--solid:nth-child(4n+2) { clip-path: polygon(1% 0, 40% 5%, 78% 0, 100% 6%, 99% 55%, 100% 96%, 58% 100%, 22% 94%, 0 100%, 2% 48%); }
+.btn--solid:nth-child(4n+3) { clip-path: polygon(0 4%, 26% 0, 52% 6%, 100% 0, 97% 50%, 100% 98%, 70% 100%, 38% 94%, 4% 100%, 0 60%); }
+.btn--solid:nth-child(4n) { clip-path: polygon(2% 0, 100% 5%, 99% 38%, 100% 100%, 50% 93%, 14% 100%, 0 95%, 2% 42%); }
+body[data-mod='vault'] .pagehead::before { opacity: 0.75; }
+body[data-mod='vault'] .formhead::before { opacity: 0.4; }
+
+/* Lien « Sauvegardes » : dans la colonne sur bureau, dans le pied de page sur mobile (la barre du bas reste réservée aux trois modules) */
+.foot__data { display: none; }
+@media (max-width: 899px) { .foot__data { display: inline-flex; margin-left: auto; } #foot { flex-wrap: wrap; } }

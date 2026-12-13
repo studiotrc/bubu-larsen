@@ -1,0 +1,10 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+*.usbackup.zip
+# Références visuelles de tiers (affiches, pochettes, captures) : usage local uniquement, jamais publiées
+assets/reference/
+# Sources originales des logos (dont celui de Counteract Records) : jamais publiées. Seules les versions générées
+# (app/assets/brand, app/assets/icons, src-tauri/icons) sont versionnées ; le CI utilise « npm run build:ci » (sans gen-brand).
+assets/brand/source-*
