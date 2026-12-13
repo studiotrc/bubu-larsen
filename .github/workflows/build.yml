@@ -45,10 +45,22 @@ jobs:
           DMG=$(ls src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg)
           ls -lh "$DMG"
           hdiutil attach "$DMG" -mountpoint /tmp/dmgcheck -nobrowse -quiet
-          BIN=$(find /tmp/dmgcheck -path '*Contents/MacOS/*' -type f | head -1)
-          echo "binaire : $BIN"
-          lipo -archs "$BIN"
+          APP=$(find /tmp/dmgcheck -maxdepth 1 -name '*.app' | head -1)
+          BIN=$(find "$APP/Contents/MacOS" -type f | head -1)
+          ARCHS=$(lipo -archs "$BIN")
+          MIC=$(/usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$APP/Contents/Info.plist" || true)
+          SIGN=$(codesign -dv "$APP" 2>&1 | grep -E 'Signature|flags' | tr '\n' ' ' || true)
+          {
+            echo "### Contrôle du .dmg"
+            echo "- application : $(basename "$APP")"
+            echo "- architectures : $ARCHS"
+            echo "- NSMicrophoneUsageDescription : ${MIC:-ABSENT}"
+            echo "- signature : ${SIGN:-aucune}"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
           hdiutil detach /tmp/dmgcheck -quiet
+          case "$ARCHS" in *x86_64*) ;; *) echo "x86_64 absent"; exit 1 ;; esac
+          case "$ARCHS" in *arm64*) ;; *) echo "arm64 absent"; exit 1 ;; esac
+          test -n "$MIC" || { echo "clé micro absente de Info.plist"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: BUBU-LARSEN-dmg
