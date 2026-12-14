@@ -1,6 +1,7 @@
 // 02 — RIFF LAB › NOISE GENERATOR : laboratoire de sound design (sources → traitement → modulation → sortie).
 // Tout ce qui est affiché vient d'un module qui agit réellement sur le son (définitions de paramètres du moteur, mesures réelles).
-// Modes combinables : DESTROY (détruire), MUTATE (muter un son existant), DRONE (nappes infinies). Arrêt d'urgence : bouton + touche Échap.
+// Parcours : 1 point de départ (preset ou tirage) → 2 couches qui s'allument et s'éteignent chacune (son de base, drone, destruction)
+// → 3 boutons (macros) → 4 écouter et garder. Un seul bouton JOUER / STOP, toujours visible en haut de l'écran (Échap = STOP).
 import { h, fmtDate, fmtDur } from '../lib/dom.js';
 import * as db from '../lib/db.js';
 import { go, currentQuery } from '../router.js';
@@ -24,6 +25,7 @@ const SRC_GROUPS = { bruit: 'BRUITS', texture: 'TEXTURES', tonal: 'TONS / DRONES
 const DESTROYERS = ['fuzzarch', 'granulardestroyer', 'feedbacklab', 'bitcrusher', 'glitch', 'spectral', 'foldback', 'digital'];
 const DRONERS = ['infinitedrone', 'infinitedecay', 'freeze', 'metalreverb', 'reverb', 'pitchshift'];
 const DRONE_SRC = ['industrial', 'rumble', 'hum', 'feedback', 'red'];
+const MACRO_FR = { grain: 'GRAIN', dirt: 'CRASSE', chaos: 'CHAOS', pressure: 'PRESSION', decay: 'TRAÎNÉE', density: 'DENSITÉ', instability: 'INSTABILITÉ', depth: 'PROFONDEUR' };
 const lbl = (o) => o?.label || o?.id;
 const toggle = (label, pressed, onToggle, cls = '') => { const b = h('button', { type: 'button', class: `btn btn--sm nz-chip ${cls}`, 'aria-pressed': String(!!pressed), onclick: () => { const nv = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(nv)); onToggle(nv, b); } }, label); return b; };
 const iconBtn = (label, title, fn, cls = '') => h('button', { type: 'button', class: `btn btn--sm btn--icon ${cls}`, 'aria-label': title, title, onclick: fn }, label);
@@ -38,7 +40,7 @@ async function decodeBlob(blobId, host) {
 const decodeFile = async (file, host) => { const ctx = host.ctx || new (window.AudioContext || window.webkitAudioContext)(); const buf = await ctx.decodeAudioData(await file.arrayBuffer()); const n = Math.min(buf.length, Math.round(buf.sampleRate * 30)); const L = Float32Array.from(buf.getChannelData(0).subarray(0, n)); return { L, R: buf.numberOfChannels > 1 ? Float32Array.from(buf.getChannelData(1).subarray(0, n)) : Float32Array.from(L), sr: buf.sampleRate, name: file.name.replace(/\.[^.]+$/, '') }; };
 
 export async function noiseTool(seed, { focus = 'sound' } = {}) {
-  const host = new NoiseHost(); const ui = { modes: new Set(['destroy']), locks: new Set(), open: new Set(), lastSeed: null, snaps: {}, render: null, lineage: [], mutSrc: 'current', mutBuf: null };
+  const host = new NoiseHost(); const ui = { locks: new Set(), open: new Set(), lastSeed: null, snaps: {}, render: null, lineage: [], mutSrc: 'current', mutBuf: null };
   let alive = true, raf = 0, saveTimer = 0;
   // --- état initial : expérience ouverte > dernier état > preset d'usine ---
   const last = seed?.state || (await db.getMeta('noise-last', null));
@@ -51,25 +53,19 @@ export async function noiseTool(seed, { focus = 'sound' } = {}) {
   const live = { mods: new Map(), fx: new Map(), meters: null, spectrum: null, scope: null, status: null };
 
   // ====== barre principale (niveau 1 : l'essentiel) ======
-  const playBtn = h('button', { class: 'btn btn--solid nz-play', type: 'button', 'aria-pressed': 'false' }, 'JOUER');
-  const panicBtn = h('button', { class: 'btn btn--rec nz-panic', type: 'button', 'aria-label': 'Arrêt d’urgence : coupe tout le son immédiatement' }, 'ARRÊT D’URGENCE');
+  const playBtn = h('button', { class: 'btn btn--solid nz-play', type: 'button', 'aria-pressed': 'false' }, '▶ JOUER');
   const status = h('span', { class: 'nz-status mono', role: 'status' }, 'ARRÊTÉ'); live.status = status;
-  const setPlayUi = () => { const on = host.running && !host.panicked; playBtn.textContent = host.panicked ? 'RELANCER' : on ? 'PAUSE' : 'JOUER'; playBtn.setAttribute('aria-pressed', String(on)); panicBtn.classList.toggle('is-on', host.panicked); status.textContent = host.panicked ? 'COUPÉ (URGENCE)' : on ? 'EN LECTURE' : 'ARRÊTÉ'; };
-  playBtn.onclick = async () => {
-    try {
-      if (host.panicked) { host.resume(); await host.start(); }
-      else if (host.running) await host.suspend();
-      else { await host.start(); }
-      setPlayUi(); if (host.running) loop();
-    } catch (e) { toast(`Audio indisponible : ${e.message}`, { error: true }); }
-  };
-  const doPanic = () => { host.panic(); setPlayUi(); toast('Arrêt d’urgence : tout est coupé. RELANCER pour reprendre.'); };
-  panicBtn.onclick = doPanic;
-  const onKey = (e) => { if (e.key === 'Escape' && alive && host.running) { doPanic(); } };
+  const setPlayUi = () => { const on = host.running && !host.panicked; playBtn.textContent = on ? '■ STOP' : '▶ JOUER'; playBtn.classList.toggle('is-on', on); playBtn.setAttribute('aria-pressed', String(on)); status.textContent = on ? 'EN LECTURE' : 'ARRÊTÉ'; };
+  // STOP coupe net (le moteur reste prêt) ; JOUER reprend aussitôt
+  const stop = () => { if (!host.panicked) host.panic(); setPlayUi(); };
+  const play = async () => { if (host.panicked) host.resume(); await host.start(); setPlayUi(); if (host.running) loop(); };
+  playBtn.onclick = async () => { try { if (host.running && !host.panicked) stop(); else await play(); } catch (e) { toast(`Audio indisponible : ${e.message}`, { error: true }); } };
+  const onKey = (e) => { if (e.key === 'Escape' && alive && host.running) stop(); };
   document.addEventListener('keydown', onKey);
-  host.on((e) => { if (e.type === 'event' && e.event.type === 'runaway') toast('Emballement détecté : le son a été coupé automatiquement.', { error: true }); if (e.type === 'panic' || e.type === 'resume' || e.type === 'started') setPlayUi(); });
+  host.on((e) => { if (e.type === 'event' && e.event.type === 'runaway') toast('Le son s’emballait : il a été coupé. ▶ JOUER pour reprendre.', { error: true }); if (e.type === 'panic' || e.type === 'resume' || e.type === 'started') setPlayUi(); });
+  const curName = h('span', { class: 'nz-transport__name' }, '');
+  const transport = h('div', { class: 'nz-transport', role: 'group', 'aria-label': 'Lecture' }, playBtn, h('div', { class: 'nz-transport__info' }, status, curName), h('span', { class: 'nz-transport__key muted' }, 'Échap = STOP'));
 
-  const modeChips = h('div', { class: 'nz-modes', role: 'group', 'aria-label': 'Modes' }, [['destroy', 'DESTROY'], ['mutate', 'MUTATE'], ['drone', 'DRONE']].map(([k, label]) => toggle(label, ui.modes.has(k), (on) => { on ? ui.modes.add(k) : ui.modes.delete(k); drawModes(); }, 'nz-mode')));
 
   // ====== presets + aléatoire ======
   const presetSel = h('select', { 'aria-label': 'Preset' }); const presetBox = h('div', { class: 'nz-row' });
@@ -82,7 +78,7 @@ export async function noiseTool(seed, { focus = 'sound' } = {}) {
   presetSel.onchange = () => {
     const v = presetSel.value; if (!v) return; const [k, id] = [v[0], v.slice(2)];
     const st = k === 'f' ? FACTORY_PRESETS.find((p) => p.id === id)?.build() : presetSel._user.find((p) => p.id === id)?.state; if (!st) return;
-    host.load(st); renderAll(); const d = k === 'f' ? FACTORY_PRESETS.find((p) => p.id === id).desc : ''; if (d) toast(d);
+    host.load(st); renderAll(); curName.textContent = presetSel.selectedOptions[0]?.textContent || ''; const d = k === 'f' ? FACTORY_PRESETS.find((p) => p.id === id).desc : ''; if (d) toast(d);
   };
   const seedIn = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'graine (auto)', 'aria-label': 'Graine du tirage aléatoire', class: 'nz-seed' });
   const lockBox = h('details', { class: 'drawer' }, h('summary', null, 'VERROUS DU TIRAGE'), h('div', { class: 'nz-row' }, [['structure', 'STRUCTURE (sources + modules)'], ['mods', 'MODULATION'], ['macros', 'MACROS'], ['master', 'MASTER']].map(([k, l]) => toggle(l, ui.locks.has(k), (on) => (on ? ui.locks.add(k) : ui.locks.delete(k))))), h('p', { class: 'note' }, 'Les sources et modules verrouillés avec leur cadenas, ci-dessous, ne changent jamais.'));
@@ -90,7 +86,7 @@ export async function noiseTool(seed, { focus = 'sound' } = {}) {
     const sd = Number(seedIn.value) || (Math.floor(Math.random() * 900000) + 100000); ui.lastSeed = sd; seedIn.value = String(sd);
     const r = randomize(host.state, { amount, seed: sd, locks: ui.locks, sr: host.ctx?.sampleRate || 48000 });
     if (r.failed) { toast('Aucun tirage exploitable : réessaie.', { error: true }); return; }
-    host.load(r.state); presetSel.value = ''; renderAll(); toast(`Tirage ${amount.toUpperCase()} · graine ${sd}${r.attempts > 1 ? ` · ${r.attempts} essais` : ''}`); seedIn.value = ''; seedIn.placeholder = `dernière : ${sd}`;
+    host.load(r.state); presetSel.value = ''; renderAll(); curName.textContent = `TIRAGE ${sd}`; toast(`Tirage ${amount.toUpperCase()} · graine ${sd}${r.attempts > 1 ? ` · ${r.attempts} essais` : ''}`); seedIn.value = ''; seedIn.placeholder = `dernière : ${sd}`;
   };
   const savePreset = h('button', { class: 'btn btn--sm', type: 'button', onclick: async () => {
     const name = await promptBox({ title: 'SAUVER CE RÉGLAGE', label: 'NOM', value: '', confirmLabel: 'SAUVER' }); if (!name) return;
@@ -100,13 +96,12 @@ export async function noiseTool(seed, { focus = 'sound' } = {}) {
     const v = presetSel.value; if (!v.startsWith('u:')) { toast('Seuls tes propres réglages peuvent être supprimés.'); return; }
     if (!(await confirmBox({ title: 'SUPPRIMER LE RÉGLAGE', message: 'Il ira dans la corbeille.', confirmLabel: 'SUPPRIMER' }))) return; await db.trash('presets', v.slice(2)); await fillPresets(''); toast('Réglage supprimé.');
   } }, 'SUPPRIMER');
-  const topbar = h('div', { class: 'nz-bar' }, h('div', { class: 'nz-bar__main' }, playBtn, panicBtn, status), modeChips);
   presetBox.append(presetSel, savePreset, delPreset);
-  const randRow = h('div', { class: 'nz-row' }, h('button', { class: 'btn btn--sm', type: 'button', onclick: rand('low') }, 'LOW'), h('button', { class: 'btn btn--sm', type: 'button', onclick: rand('medium') }, 'MEDIUM'), h('button', { class: 'btn btn--sm', type: 'button', onclick: rand('extreme') }, 'EXTREME'), seedIn);
+  const randRow = h('div', { class: 'nz-row' }, h('button', { class: 'btn btn--sm', type: 'button', onclick: rand('low') }, 'DOUX'), h('button', { class: 'btn btn--sm', type: 'button', onclick: rand('medium') }, 'MOYEN'), h('button', { class: 'btn btn--sm', type: 'button', onclick: rand('extreme') }, 'EXTRÊME'), seedIn);
 
   // ====== macros (essentiel) ======
   const macrosBox = h('div', { class: 'nz-macros' });
-  function renderMacros() { const st = host.state; macrosBox.replaceChildren(...MACROS.map((m) => { const cur = st.macros.find((x) => x.id === m.id)?.value || 0; return sliderField(m.label, { min: 0, max: 1, step: 0.01, value: cur, fmt: (v) => `${Math.round(v * 100)} %`, onChange: (v) => host.call('setMacro', m.id, v) }); })); }
+  function renderMacros() { const st = host.state; macrosBox.replaceChildren(...MACROS.map((m) => { const cur = st.macros.find((x) => x.id === m.id)?.value || 0; return sliderField(MACRO_FR[m.id] || m.label, { min: 0, max: 1, step: 0.01, value: cur, fmt: (v) => `${Math.round(v * 100)} %`, onChange: (v) => host.call('setMacro', m.id, v) }); })); }
 
   // ====== zone 1 : sources ======
   const srcBox = h('div', { class: 'stack' }); const srcAdd = h('select', { 'aria-label': 'Ajouter une source' });
@@ -190,7 +185,7 @@ export async function noiseTool(seed, { focus = 'sound' } = {}) {
     const st = host.state; masterCtl = sliderField('Niveau master', { min: -48, max: 12, step: 0.5, value: st.master.level, unit: 'dB', onChange: (v) => host.call('setMaster', { level: v }) });
     ceilCtl = sliderField('Plafond du limiteur', { min: -24, max: 0, step: 0.5, value: st.master.ceiling, unit: 'dB', onChange: (v) => host.call('setMaster', { ceiling: v }) });
     const cmp = toggle('ORIGINAL / TRAITÉ', false, (on) => { host.call('setBypass', on); cmp.textContent = on ? 'ÉCOUTE : ORIGINAL (sans traitement)' : 'ORIGINAL / TRAITÉ'; }, 'nz-cmp');
-    outBox.replaceChildren(h('div', { class: 'nz-grid' }, masterCtl, ceilCtl), cMeters, h('div', { class: 'nz-grid2' }, h('div', null, h('div', { class: 'label' }, 'SPECTROGRAMME (sortie réelle, temps → gauche)'), cSpec), h('div', null, h('div', { class: 'label' }, 'FORME D’ONDE (sortie réelle)'), cScope)), h('div', { class: 'btn-row' }, cmp, h('button', { class: 'btn btn--rec', type: 'button', onclick: doPanic }, 'ARRÊT D’URGENCE')), exportBox());
+    outBox.replaceChildren(h('div', { class: 'nz-grid' }, masterCtl, ceilCtl), cMeters, h('div', { class: 'nz-grid2' }, h('div', null, h('div', { class: 'label' }, 'SPECTROGRAMME (sortie réelle, temps → gauche)'), cSpec), h('div', null, h('div', { class: 'label' }, 'FORME D’ONDE (sortie réelle)'), cScope)), h('div', { class: 'btn-row' }, cmp), exportBox());
   }
   function exportBox() {
     const dur = selectEl([['4', '4 secondes'], ['8', '8 secondes'], ['16', '16 secondes'], ['30', '30 secondes'], ['60', '60 secondes']], '8'); const prog = h('p', { class: 'note', role: 'status' }, ''); const result = h('div', { class: 'stack' });
@@ -228,7 +223,8 @@ export async function noiseTool(seed, { focus = 'sound' } = {}) {
   }
 
   // ====== panneaux de mode ======
-  const modePanels = h('div', { class: 'stack', style: { gap: '22px' } });
+  const layersBox = h('div', { class: 'nz-layers' });
+  const mutBox = h('div', { class: 'stack' });
   const prevBox = h('div', { class: 'stack' });
   async function fillPrev() {
     const list = (await db.getAll('experiments')).filter((e) => e.type === 'noise').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 12);
@@ -264,57 +260,78 @@ export async function noiseTool(seed, { focus = 'sound' } = {}) {
     const audio = h('audio', { controls: true, preload: 'none', 'aria-label': `Écouter ${n.name}`, style: { width: '100%' } }); (async () => { const rec = n.blobId && await db.getBlobRec(n.blobId); if (rec?.blob) audio.src = URL.createObjectURL(rec.blob); })();
     return h('div', { class: 'panel nz-lin', style: { marginLeft: Math.min(d, 5) * 18 + 'px' } }, h('div', { class: 'nz-lin__head' }, h('strong', null, (d ? '↳ ' : '') + n.name), h('span', { class: 'muted mono' }, ` · ${n.plan.map((p) => EFFECTS[p.type]?.label || p.type).join(' + ')}`)), audio,
       h('div', { class: 'btn-row' }, h('button', { class: 'btn btn--sm', type: 'button', onclick: async () => { try { const dd = await decodeBlob(n.blobId, host); const id = host.call('addSource', 'sample', {}); host.loadSample(id, dd); ui.open.add(id); renderSources(); toast('Mutation ajoutée comme source.'); } catch (e) { toast(e.message, { error: true }); } } }, 'COMME SOURCE'),
-        h('button', { class: 'btn btn--sm', type: 'button', onclick: () => { ui.mutSrc = 'blob:' + n.blobId; drawModes(); toast('Cette mutation est le son à muter : choisis une famille.'); } }, 'MUTER ENCORE'),
+        h('button', { class: 'btn btn--sm', type: 'button', onclick: () => { ui.mutSrc = 'blob:' + n.blobId; mutBox.replaceChildren(mutatePanel()); toast('Cette mutation est le son à muter : choisis une famille.'); } }, 'MUTER ENCORE'),
         h('button', { class: 'btn btn--sm', type: 'button', onclick: async () => { const rec = await db.getBlobRec(n.blobId); if (rec?.blob) sendToVault(rec.blob, n.name); } }, 'AU VAULT'),
         h('button', { class: 'btn btn--sm', type: 'button', onclick: async () => { ui.lineage = ui.lineage.filter((x) => x.id !== n.id).map((x) => (x.parent === n.id ? { ...x, parent: n.parent } : x)); await db.setMeta('noise-lineage', ui.lineage); drawLineage(box); } }, 'RETIRER')));
   }
   const modePanel = (title, hint, body) => h('div', { class: 'nz-modepanel' }, h('div', { class: 'nz-modepanel__head' }, h('strong', { class: 'mono' }, title), h('span', { class: 'muted' }, hint)), body);
-  function drawModes() {
-    const panels = [];
-    if (ui.modes.has('destroy')) panels.push(modePanel('DESTROY', 'Ajouter un destructeur à la chaîne — les macros DIRT, GRAIN, CHAOS et PRESSURE les poussent d’un seul geste.', h('div', { class: 'btn-row' }, DESTROYERS.map((t) => h('button', { class: 'btn btn--sm', type: 'button', onclick: () => addFx(t) }, '+ ' + EFFECTS[t].label)))));
-    if (ui.modes.has('drone')) panels.push(modePanel('DRONE', 'Des nappes qui durent : une source grave et soutenue, puis un module qui fige et prolonge le son à l’infini.', h('div', { class: 'btn-row' }, DRONE_SRC.map((t) => h('button', { class: 'btn btn--sm', type: 'button', onclick: () => { const id = host.call('addSource', t, {}); ui.open.add(id); renderSources(); } }, '+ ' + SOURCES[t].label)), DRONERS.map((t) => h('button', { class: 'btn btn--sm', type: 'button', onclick: () => addFx(t) }, '+ ' + EFFECTS[t].label)))));
-    if (ui.modes.has('mutate')) panels.push(mutatePanel());
-    modePanels.replaceChildren(...panels);
+  // ====== couches : chacune s'allume et s'éteint seule ======
+  // Les éléments d'une couche portent son nom dans leur identifiant (drone-…, destroy-…) : rien d'autre à mémoriser.
+  const tagOf = (id) => (id.startsWith('drone-') ? 'drone' : id.startsWith('destroy-') ? 'destroy' : 'base');
+  const newId = (tag) => `${tag}-${Math.random().toString(36).slice(2, 8)}`;
+  const itemsOf = (tag) => { const st = host.state; return { src: st.sources.filter((x) => tagOf(x.id) === tag), fx: st.chain.filter((x) => tagOf(x.id) === tag) }; };
+  const LAYERS = [
+    { id: 'base', title: 'SON DE BASE', hint: 'Les sources du preset ou du tirage.', add: [] },
+    { id: 'drone', title: 'DRONE', hint: 'Une nappe grave qui tient, par-dessus le reste.', add: DRONE_SRC.map((t) => ['src', t, SOURCES[t].label]), first: () => host.call('addSource', 'industrial', { id: newId('drone') }) },
+    { id: 'destroy', title: 'DESTRUCTION', hint: 'Des modules qui saturent et cassent TOUT le son.', add: DESTROYERS.map((t) => ['fx', t, EFFECTS[t].label]), first: () => host.call('addFx', 'fuzzarch', { id: newId('destroy') }) },
+  ];
+  const layerOn = (L) => { const { src, fx } = itemsOf(L.id); const items = L.id === 'base' ? src : [...src, ...fx]; return items.some((x) => x.on); };
+  function setLayer(L, on) {
+    const { src, fx } = itemsOf(L.id);
+    if (on && L.first && !src.length && !fx.length) L.first();          // couche vide : un premier élément sûr
+    else { for (const x of src) host.call('setSource', x.id, { on }); if (L.id !== 'base') for (const x of fx) host.call('setFx', x.id, { on }); }
+    renderAll();
+  }
+  function drawLayers() {
+    layersBox.replaceChildren(...LAYERS.map((L) => {
+      const { src, fx } = itemsOf(L.id), on = layerOn(L);
+      const sw = h('button', { class: `nz-switch${on ? ' is-on' : ''}`, type: 'button', 'aria-pressed': String(on), 'aria-label': `${L.title} : ${on ? 'allumé, toucher pour éteindre' : 'éteint, toucher pour allumer'}`, onclick: () => setLayer(L, !on) }, h('span', { class: 'nz-switch__dot', 'aria-hidden': 'true' }), on ? 'ON' : 'OFF');
+      const names = [...src.map((x) => [x, SOURCES[x.type]?.label || x.type, 'removeSource']), ...(L.id === 'base' ? [] : fx.map((x) => [x, EFFECTS[x.type]?.label || x.type, 'removeFx']))];
+      return h('article', { class: `nz-layer${on ? ' is-on' : ''}`, 'data-layer': L.id },
+        h('header', { class: 'nz-layer__head' }, sw, h('div', null, h('h3', { class: 'nz-layer__t' }, L.title), h('p', { class: 'nz-layer__d' }, L.hint))),
+        h('div', { class: 'nz-layer__items' }, names.length ? names.map(([x, label, rm]) => h('span', { class: `nz-tag${x.on ? '' : ' is-off'}` }, label, L.id === 'base' ? '' : h('button', { type: 'button', class: 'nz-tag__x', 'aria-label': `Retirer ${label}`, onclick: () => { host.call(rm, x.id); renderAll(); } }, '✕'))) : h('span', { class: 'muted' }, L.id === 'base' ? 'Aucune source.' : 'Vide : ON ajoute un premier son.')),
+        L.add.length ? h('details', { class: 'nz-layer__add' }, h('summary', null, '+ AJOUTER'), h('div', { class: 'btn-row' }, L.add.map(([k, t, label]) => h('button', { class: 'btn btn--sm', type: 'button', onclick: () => { host.call(k === 'src' ? 'addSource' : 'addFx', t, { id: newId(L.id) }); renderAll(); } }, label)))) : '');
+    }));
   }
 
   // ====== assemblage ======
-  function renderAll() { renderMacros(); renderSources(); renderChain(); renderMods(); renderOutput(); drawModes(); }
+  function renderAll() { renderMacros(); renderSources(); renderChain(); renderMods(); renderOutput(); drawLayers(); }
   fillSrcAdd(); fillFxAdd(); await fillPresets(''); fillPrev();
   renderAll();
   // ====== OUTILS (niveau 3) : Pedalboard, Instrument, Autopsie, Collision — construits à l'ouverture ======
   const disposers = []; const toolsHost = h('div', { class: 'stack' }); let toolsBuilt = false, preselect = null;
   const toolsCtx = {
-    host, locks: ui.locks, get preselect() { return preselect; }, alive: () => alive, renderAll: () => renderAll(), setPlayUi: () => setPlayUi(), refreshPresets: () => fillPresets(presetSel.value),
+    host, locks: ui.locks, get preselect() { return preselect; }, alive: () => alive, renderAll: () => renderAll(), setPlayUi: () => setPlayUi(), play: () => play(), refreshPresets: () => fillPresets(presetSel.value),
     audioTakes, decodeFile: (f) => decodeFile(f, host), getRender: () => ui.render, sendToVault: (b, n, sec) => sendToVault(b, n, sec), useRenderAsSource: (R) => useRenderAsSource(R),
     onDispose: (fn) => disposers.push(fn), disposeTool: () => { while (disposers.length) { try { disposers.pop()(); } catch { /* ignoré */ } } },
   };
   const buildTools = () => { if (toolsBuilt) return; toolsBuilt = true; toolsHost.replaceChildren(noiseToolsPanel(toolsCtx)); };
   const toolsDrawer = h('details', { class: 'drawer', id: 'nz-tools' }, h('summary', null, 'OUTILS — PEDALBOARD · INSTRUMENT · AUTOPSIE · COLLISION'), toolsHost);
   toolsDrawer.addEventListener('toggle', () => { if (toolsDrawer.open) buildTools(); });
-  const Z = (num, title, hint, ...kids) => h('section', { class: 'nz-zone' }, h('header', { class: 'nz-zone__head' }, h('span', { class: 'display num-outline nz-zone__num', 'aria-hidden': 'true' }, num), h('div', null, h('h2', { class: 'display h2' }, title), h('p', { class: 'kicker' }, hint))), ...kids);
-  const L1 = h('section', { class: 'nz-l1 panel' }, topbar, h('div', { class: 'nz-l1__macros' }, h('div', { class: 'label' }, 'MACROS — un geste, plusieurs réglages'), macrosBox));
-  const L2 = h('section', { class: 'nz-l2' }, h('div', { class: 'nz-l2__row' }, h('span', { class: 'kicker' }, 'PRESET'), presetBox), h('div', { class: 'nz-l2__row' }, h('span', { class: 'kicker' }, 'ALÉATOIRE'), randRow), lockBox, modePanels);
-  const zSrc = Z('01', 'SOURCE', 'Ce qui produit le son — empile-en autant que tu veux', srcBox, h('div', { class: 'nz-row' }, srcAdd));
-  const zMod = Z('03', 'MODULATION', 'Ce qui fait bouger les réglages', modBox, h('div', { class: 'nz-row' }, modAdd));
-  const zOut = Z('04', 'SORTIE', 'Niveau, limiteur, écoute et export', outBox);
-  const hood = (...kids) => h('details', { class: 'drawer nz-hood', id: 'nz-detail' }, h('summary', null, 'SOUS LE CAPOT — sources, effets, modulation'), h('div', { class: 'stack', style: { gap: '28px' } }, ...kids));
+  const Z = (num, title, hint, ...kids) => h('section', { class: 'nz-zone' }, h('header', { class: 'nz-zone__head' }, num ? h('span', { class: 'display num-outline nz-zone__num', 'aria-hidden': 'true' }, num) : '', h('div', null, h('h2', { class: 'display h2' }, title), h('p', { class: 'kicker' }, hint))), ...kids);
+  // Étapes numérotées : l'ordre dans lequel on s'en sert.
+  const step = (n, title, hint, ...kids) => h('section', { class: 'nz-step' }, h('header', { class: 'nz-step__head' }, h('span', { class: 'nz-step__n display', 'aria-hidden': 'true' }, String(n)), h('div', null, h('h2', { class: 'nz-step__t' }, title), hint ? h('p', { class: 'nz-step__d' }, hint) : '')), ...kids);
+  const start = step(1, 'POINT DE DÉPART', 'Un preset, ou un tirage au hasard (du plus doux au plus extrême).', h('div', { class: 'nz-l2__row' }, h('span', { class: 'kicker' }, 'PRESET'), presetBox), h('div', { class: 'nz-l2__row' }, h('span', { class: 'kicker' }, 'TIRAGE'), randRow), lockBox);
+  const layers = step(2, 'COUCHES', 'Chaque couche s’allume et s’éteint seule, pendant que ça joue.', layersBox);
+  const knobs = step(3, 'BOUTONS', 'Un geste, plusieurs réglages à la fois. Tout à zéro = le son tel quel.', macrosBox);
+  const zSrc = Z('', 'SOURCES', 'Ce qui produit le son — empile-en autant que tu veux', srcBox, h('div', { class: 'nz-row' }, srcAdd));
+  const zMod = Z('', 'MODULATION', 'Ce qui fait bouger les réglages', modBox, h('div', { class: 'nz-row' }, modAdd));
+  const zOut = step(4, 'ÉCOUTER ET GARDER', 'Niveau, ce qui sort, rendu en fichier.', outBox);
+  const hood = (...kids) => h('details', { class: 'drawer nz-hood', id: 'nz-detail' }, h('summary', null, 'SOUS LE CAPOT — chaque source, chaque module, chaque réglage'), h('div', { class: 'stack', style: { gap: '28px' } }, ...kids));
   const prev = h('details', { class: 'drawer' }, h('summary', null, 'SONS PRÉCÉDENTS'), prevBox);
+  const mutDrawer = h('details', { class: 'drawer', id: 'nz-mutate' }, h('summary', null, 'MUTER UN SON — transformer une prise ou un rendu'), mutBox);
+  mutDrawer.addEventListener('toggle', () => { if (mutDrawer.open && !mutBox.firstChild) mutBox.replaceChildren(mutatePanel()); });
   if (focus === 'pedals') {
-    // CRÉATEUR DE PÉDALES : tirer un pédalier, l'entendre, retoucher chaque pédale. Le reste du moteur reste accessible sous le capot.
+    // CRÉATEUR DE PÉDALES : tirer un pédalier, l'entendre, retoucher chaque pédale. Le reste du moteur reste sous le capot.
     const pedals = noiseToolsPanel({ ...toolsCtx, only: 'pedalboard' });
-    root.append(L1,
-      h('section', { class: 'nz-pedals panel' }, h('div', { class: 'label' }, 'TIRER UN PÉDALIER'), h('p', { class: 'lede' }, 'Choisis un style, génère, puis JOUER : la chaîne passe dans tes pédales, vérifiée ni muette ni emballée.'), pedals),
-      Z('02', 'TON PÉDALIER', 'Dans l’ordre du signal : retouche, déplace, coupe chaque pédale', chainBox, h('div', { class: 'nz-row' }, fxAdd)),
-      zOut, hood(L2, zSrc, zMod), prev);
+    root.append(transport,
+      step(1, 'TIRER UN PÉDALIER', 'Choisis un style, génère, puis ▶ JOUER : le son passe dans tes pédales, vérifié ni muet ni emballé.', pedals),
+      step(2, 'TON PÉDALIER', 'Dans l’ordre du signal : allume, éteins, retouche chaque pédale.', h('div', { class: 'stack' }, chainBox, h('div', { class: 'nz-row' }, fxAdd))),
+      knobs, hood(start, zSrc, zMod), zOut, prev);
   } else {
-    root.append(
-      // NIVEAU 1 — l'essentiel : jouer, couper, régler d'un geste
-      L1,
-      // NIVEAU 2 — partir de quelque chose : preset, tirage, mode
-      L2,
-      // NIVEAU 3 — le moteur détaillé, replié ; la sortie (écoute, export) reste visible
-      hood(zSrc, Z('02', 'TRAITEMENT', 'Le signal traverse les modules dans l’ordre, du haut vers le bas', chainBox, h('div', { class: 'nz-row' }, fxAdd)), zMod),
-      zOut, toolsDrawer, prev);
+    root.append(transport, start, layers, knobs,
+      hood(zSrc, Z('', 'MODULES', 'Le signal traverse les modules dans l’ordre, du haut vers le bas', chainBox, h('div', { class: 'nz-row' }, fxAdd)), zMod),
+      zOut, mutDrawer, toolsDrawer, prev);
   }
 
   // ====== boucle d'affichage : données réelles uniquement ======

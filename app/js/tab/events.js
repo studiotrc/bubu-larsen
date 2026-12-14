@@ -1,17 +1,19 @@
 // Événements sonores d'une tablature + rendu hors-ligne (module PUR, utilisable dans Node et le navigateur).
 // noteEvents()  : tablature → liste de notes datées (liaisons, bends, glissés, silences qui étouffent…)
-// renderEvents(): événements → signal mono (synthèse de corde pincée, listening aid : ce n'est pas un simulateur d'ampli)
+// renderEvents(): événements → signal mono. Corde claire : synthèse de corde pincée. Guitare saturée : cordes électriques
+//                 jouées deux fois (doublage, légers décalages comme deux prises réelles) puis passées dans le pédalier (audio/guitarRig.js)
 // renderClick() : piste de métronome alignée sur la même chronologie
 import { TPQ, timeline, notePitch, effectiveTimeSig } from './model.js';
-import { karplusStrong } from '../audio/synth.js';
+import { karplusStrong, electricString } from '../audio/synth.js';
+import { guitarRig } from '../audio/guitarRig.js';
 import { midiToFreq } from '../audio/theory.js';
 
 export const MAX_RING = 5; // secondes : une corde qui ne rencontre ni note ni silence se tait après ce délai
 
 export const INSTRUMENTS = [
   { id: 'clean', label: 'CORDE CLAIRE', t60: 2.4, brightness: 0.55, drive: 0, lp: 0 },
-  { id: 'drive', label: 'SATURÉ', t60: 2.0, brightness: 0.7, drive: 5, lp: 4800 },
-  { id: 'heavy', label: 'SATURÉ LOURD', t60: 1.8, brightness: 0.8, drive: 16, lp: 3800 },
+  { id: 'drive', label: 'SATURÉ LÉGER', t60: 2.0, brightness: 0.7, drive: 5, lp: 4800 },
+  { id: 'heavy', label: 'GUITARE SATURÉE (BIG MUFF)', rig: 'sludge', t60: 6, brightness: 0.75 },
   { id: 'bass', label: 'BASSE', t60: 3.0, brightness: 0.32, drive: 0, lp: 1800 },
   { id: 'synth', label: 'SYNTHÉ (HAUTEURS NETTES)', synth: true, drive: 0, lp: 0 },
 ];
@@ -26,9 +28,11 @@ export function noteEvents(tab, { speed = 1 } = {}) {
   const evs = [];
   const open = new Map(); // corde → dernière note encore tenue
   const rests = [];       // dates de début des silences (étouffent tout)
+  const damps = [];       // temps joués entièrement en P.M. : la paume étouffe aussi les cordes qui sonnaient encore
   for (const e of tl.beats) {
     const b = e.beat;
     if (b.rest || !b.notes.length) { rests.push(e.t0); open.clear(); continue; }
+    if (b.notes.every((n) => n.pm && !n.tie)) damps.push({ t: e.t0, strings: new Set(b.notes.map((n) => n.s)) });
     const spt = e.dur / e.ticks;
     const strum = b.strum === 'up' ? -1 : b.strum === 'down' ? 1 : 0;
     const order = [...b.notes].sort((a, c) => (strum < 0 ? c.s - a.s : a.s - c.s));
@@ -61,9 +65,12 @@ export function noteEvents(tab, { speed = 1 } = {}) {
     list.forEach((ev, i) => {
       const next = list[i + 1];
       let cut = ev.t + MAX_RING;
-      if (next && next.t > ev.t) cut = Math.min(cut, next.legato ? next.t + 0.03 : next.t);
+      // regratter la même corde : le médiator l'étouffe un instant avant de la relancer (quelques ms de silence)
+      if (next && next.t > ev.t) cut = Math.min(cut, next.legato ? next.t + 0.03 : next.t - Math.min(0.008, 0.2 * (next.t - ev.t)));
       const r = rests.find((x) => x > ev.t + 1e-6);
       if (r != null) cut = Math.min(cut, r);
+      const dmp = damps.find((d) => d.t > ev.t + 1e-6 && !d.strings.has(ev.s));
+      if (dmp) cut = Math.min(cut, dmp.t + 0.02);
       if (ev.pm) cut = Math.min(cut, ev.t + Math.max(0.12, ev.dur * 0.9));
       if (ev.mute) cut = Math.min(cut, ev.t + 0.07);
       ev.cut = Math.max(ev.t + 0.03, cut);
@@ -89,6 +96,9 @@ function noteBuffer(pitch, sr, inst, kind) {
       const env = Math.exp(-i / (sr * 1.2));
       b[i] = env * (Math.sin(w * i) + 0.35 * Math.sin(2 * w * i) + 0.18 * Math.sin(3 * w * i)) / 1.5;
     }
+  } else if (inst.rig) {
+    const t60 = kind === 'mute' ? 0.06 : kind === 'pm' ? 0.35 : inst.t60;
+    b = electricString(f, sr, kind === 'mute' ? 0.3 : kind === 'pm' ? 1.2 : MAX_RING + 0.5, { t60, brightness: kind === 'pm' ? 0.5 : kind === 'harm' ? 0.95 : inst.brightness, seed: 3 + (kind === 'pm' ? 1 : 0) });
   } else {
     const t60 = kind === 'mute' ? 0.07 : kind === 'pm' ? 0.3 : inst.t60;
     b = karplusStrong(f, sr, 3, { t60, brightness: kind === 'harm' ? 0.95 : kind === 'mute' ? 1 : inst.brightness, seed: 3 });
@@ -119,27 +129,25 @@ function pitchCurve(ev, secs) {
 }
 const needsCurve = (ev) => ev.bend || ev.slideTo != null || ev.slide === 'in' || ev.slide === 'out-up' || ev.slide === 'out-down' || ev.vib;
 
-/**
- * events → Float32Array mono. opts: { instrument, lead (s de silence au début), length (s, sinon calculé), wrap (queue ramenée au début : boucle),
- * level, normalize }
- */
-export function renderEvents(events, sr, { instrument = 'clean', lead = 0, length = null, wrap = false, level = 0.85, tail = 1.2 } = {}) {
-  const inst = instrumentById(instrument);
-  const end = events.reduce((m, e) => Math.max(m, e.cut), 0);
-  const total = Math.ceil(sr * (length ?? lead + end + tail));
-  const out = new Float32Array(Math.max(1, total));
+function jitterRnd(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+/** Cordes seules, ajoutées dans out. take : { jitter (s), detune (demi-tons), gain, seed } pour simuler une prise humaine. */
+function renderStrings(events, sr, inst, out, { lead, wrap }, take = null) {
   const fade = Math.floor(sr * 0.015);
+  const rnd = take ? jitterRnd(take.seed) : null;
   for (const ev of events) {
     const kind = ev.mute ? 'mute' : ev.pm ? 'pm' : ev.harm ? 'harm' : 'n';
     const src = noteBuffer(ev.pitch, sr, inst, kind);
-    const start = Math.floor((lead + ev.t) * sr);
+    const dt = take ? (rnd() * 2 - 1) * take.jitter : 0;
+    const start = Math.floor((lead + ev.t + dt) * sr);
     const nOut = Math.floor((ev.cut - ev.t) * sr);
-    const gain = ev.vel * (ev.legato ? 0.9 : 1);
+    const gain = ev.vel * (ev.legato ? 0.9 : 1) * (take ? take.gain * (0.92 + 0.08 * rnd()) : 1);
     const curve = needsCurve(ev) ? pitchCurve(ev) : null;
+    const base = take ? 2 ** (take.detune / 12) : 1;
     let pos = 0;
     for (let i = 0; i < nOut; i++) {
-      let rate = 1;
-      if (curve) rate = 2 ** (curve(i / sr) / 12);
+      let rate = base;
+      if (curve) rate *= 2 ** (curve(i / sr) / 12);
       const ip = Math.floor(pos);
       if (ip + 1 >= src.length) break;
       const fr = pos - ip;
@@ -148,11 +156,30 @@ export function renderEvents(events, sr, { instrument = 'clean', lead = 0, lengt
       if (tailLeft < fade) v *= tailLeft / fade;
       if (ev.legato && i < fade) v *= 0.5 + (0.5 * i) / fade;
       let idx = start + i;
+      if (idx < 0) { pos += rate; continue; }
       if (idx >= out.length) { if (!wrap) break; const l0 = Math.floor(lead * sr); idx = l0 + ((idx - l0) % Math.max(1, out.length - l0)); }
       out[idx] += v * gain;
       pos += rate;
     }
   }
+}
+
+/**
+ * events → Float32Array mono. opts: { instrument, rig (chaîne de guitarRig, remplace celle de l'instrument), lead (s de silence au début),
+ * length (s, sinon calculé), wrap (queue ramenée au début : boucle), level }
+ */
+export function renderEvents(events, sr, { instrument = 'clean', rig = null, lead = 0, length = null, wrap = false, level = 0.85, tail = 1.2, double = true } = {}) {
+  const inst = instrumentById(rig && !instrumentById(instrument).rig ? 'heavy' : instrument);
+  const end = events.reduce((m, e) => Math.max(m, e.cut), 0);
+  const total = Math.ceil(sr * (length ?? lead + end + tail));
+  const out = new Float32Array(Math.max(1, total));
+  if (inst.rig) {
+    // deux prises doublées, comme une guitare rythmique enregistrée deux fois : épaisseur et léger flou naturel
+    renderStrings(events, sr, inst, out, { lead, wrap }, { seed: 11, jitter: 0.004, detune: -0.03, gain: 1 });
+    if (double) renderStrings(events, sr, inst, out, { lead, wrap }, { seed: 29, jitter: 0.006, detune: 0.04, gain: 0.9 });
+    return guitarRig(out, sr, rig || inst.rig, { level });
+  }
+  renderStrings(events, sr, inst, out, { lead, wrap });
   if (inst.drive > 0) {
     const d = inst.drive, norm = Math.tanh(d);
     let peak = 0;

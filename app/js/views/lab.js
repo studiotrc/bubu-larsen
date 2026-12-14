@@ -258,7 +258,7 @@ async function labView({ tab = 'riffs' }) {
   let body;
   if (tab === 'outils') body = toolsHub();
   else if (tab === 'noise' || tab === 'pedals') { const r = await noiseTool(seed, { focus: tab === 'pedals' ? 'pedals' : 'sound' }); body = r.node; extraCleanup = r.cleanup; }
-  else if (tab === 'riffs') body = await riffGenTool();
+  else if (tab === 'riffs') { const r = await riffGenTool(); body = r.node; extraCleanup = r.cleanup; }
   else if (tab === 'forensics') { const r = await forensicsTool(seed); body = r.node; extraCleanup = r.cleanup; }
   else if (tab === 'live') { const r = await liveTool(); body = r.node; extraCleanup = r.cleanup; }
   else body = tab === 'harmonic' ? await harmonicTool(seed) : tab === 'ab' ? await abTool(seed) : tab === 'analysis' ? await analysisTool(seed) : await journalTool();

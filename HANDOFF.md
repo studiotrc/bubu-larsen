@@ -1,6 +1,6 @@
 # BUBU LARSEN — reprise du projet
 
-État : toutes les fonctions du brief « FINALISATION DIRECTE » sont développées et testées (260 tests unitaires, 65 E2E, build OK).
+État : toutes les fonctions du brief « FINALISATION DIRECTE » sont développées et testées (269 tests unitaires, 69 E2E, build OK).
 
 À faire côté utilisateur :
 1. Décompresser, `npm run test:unit` puis `npm run build` (Node 22). Tests E2E : `node tests/e2e/run.mjs` (Playwright + Chrome).
@@ -22,9 +22,17 @@ Règles du projet : exports uniquement via saveFile (app/js/lib/platform.js) ; a
 ## Refonte UX (14/12/2026) : tout part du Riff Lab
 - Le père ne connaît pas les accords : l'app est centrée sur trois créateurs, sans théorie. Navigation : CRÉER (01 RIFFS `#/lab/riffs`, 02 SON `#/lab/noise`, 03 PÉDALES `#/lab/pedals`), puis en retrait MES RIFFS (vault), OUTILS (`#/lab/outils` : harmonie, analyse, A/B, forensics, live, journal), MATÉRIEL.
 - Accueil : les trois créateurs en grand, REC IDÉE, REPRENDRE (dernier riff/morceau/projet). Plus de cartes espaces ni de listes.
-- RIFFS : style en pastilles, couleur (SOMBRE, MENAÇANT, ORIENTAL, CRADE, MALADE = gammes), accordage, longueur, densité ; NOUVEAU RIFF / ÉCOUTER / GARDER CE RIFF. Le riff part de la corde grave à vide. Note de départ, tempo, graine, MIDI : dans AFFINER.
+- RIFFS : voir « Riffs et son de guitare » ci-dessous (la version à couleurs et densité est abandonnée).
 - SON : pupitre (JOUER, macros), preset et aléatoire, sortie ; sources, chaîne et modulation repliées dans SOUS LE CAPOT (`#nz-detail`).
 - PÉDALES : `noiseTool(seed, { focus: 'pedals' })`, générateur de pédalier en tête (`noiseToolsPanel({ only: 'pedalboard' })`), puis TON PÉDALIER (chaîne éditable), sortie.
 - Fiche riff : accordage + tempo visibles ; prises, TAB, notes, photos ; CLASSER (espace, projet, tags) et ACCORDS ET TONALITÉ repliés. Ancienne TAB texte visible seulement si elle a du contenu.
 - Éditeur TAB : outils de saisie visibles ; mesures/structure dans MESURES ET STRUCTURE, raccourcis dans RACCOURCIS CLAVIER, suppression en bas.
 - Corrigés au passage : choix de riff perdu au redessin dans un morceau (SONG ARCHITECT), forme affichée des tags fusionnés qui dépendait de l'ordre de la base.
+
+## Riffs et son de guitare (14/12/2026) : centré MonastR
+- Styles limités au groupe du père (MonastR, Marseille) : CRUST (mélodique, d-beat), SLUDGE, DOOM, POST-METAL. Aucune « couleur » (plus d'oriental, plus de gammes nommées), plus de densité. `app/js/tab/riffgen.js` : banques de progressions par style (cases sur la corde grave, mineur naturel + b2/b5 pour sludge/doom), textures (crust croches/trémolo/mélodie, sludge lourd/syncope, doom tenu/tiré, post-metal arpège/nappe), `planRiff` / `chordChoices` / `generateRiff({ progression, texture })`. Accordages : RIFF_TUNINGS (E std à drop A).
+- RIFFS › CRÉER : style, accordage (retenu), longueur ; une pastille par mesure « MESURE n CASE x » : un clic passe à l'accord suivant de la palette du style. AFFINER : tempo, graine, MIDI.
+- RIFFS › JOUE → TAB : décompte d'une mesure + clic (même AudioContext que le micro, capture ScriptProcessor datée), transcription `app/js/tab/transcribe.js` (attaques = éclat aigu du médiator + phase grave, creux avant regratter ; hauteur YIN ; accords de puissance ; retard d'interface estimé ; trémolo regroupé), notes douteuses listées « À VÉRIFIER ». GARDER enregistre la TAB et la prise (WAV) dans un riff.
+- Fiabilité mesurée sur prises synthétiques sèches (saturation sans délai ni réverbe, clic, souffle, latence 30-90 ms), attaque juste au temps et à la hauteur : sludge ~94 %, doom ~88 %, crust ~78 %, post-metal ~12 % (arpèges qui sonnent ensemble et nappes trémolo : écrits comme l'accord, à vérifier). Jamais essayé sur une vraie guitare.
+- Son : `app/js/audio/guitarRig.js` (rendu hors ligne) : corde électrique Karplus-Strong (excitation triangulaire, micro humbucker, attaque de médiator), pédales du père modélisées RAT (crust), BIG MUFF (sludge), FUZZ WAR (doom), BIG MUFF + CARBON COPY (post-metal), ampli à lampes avec affaissement, baffle 4x12, réverbe ; deux prises doublées. Pédales non modélisées (illisibles ou sur mesure) : MNSTR, boîtier noir triquetra, boîtier argent 3 boutons.
+- SON (créateur) : une barre de transport collante ▶ JOUER / ■ STOP (Échap = STOP) remplace l'« arrêt d'urgence » ; étapes 1 POINT DE DÉPART, 2 COUCHES (base, drone, destruction, chacune ON/OFF), 3 BOUTONS (macros en français), 4 ÉCOUTER ET GARDER.

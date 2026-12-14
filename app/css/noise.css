@@ -97,3 +97,37 @@
 .nz-pb__row strong { min-width: 9ch; }
 #nz-tools .nz-row { flex-wrap: wrap; }
 @media (max-width: 520px) { .nz-pads { grid-template-columns: repeat(4, 1fr); } .nz-pad { min-height: 64px; } }
+
+/* ===== SON : parcours clair ===== */
+/* Lecture : un seul bouton, toujours visible en haut de l'écran */
+.nz-transport { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 16px; padding: 12px 14px; background: var(--anthracite); border: 1px solid var(--ivoire); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45); }
+.nz-transport .nz-play { min-width: 170px; min-height: 56px; font-size: 18px; letter-spacing: 0.12em; }
+.nz-transport .nz-play.is-on { background: var(--ivoire); color: var(--noir); border-color: var(--ivoire); }
+.nz-transport__info { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.nz-transport__info .nz-status { font-size: 14px; letter-spacing: 0.14em; }
+.nz-transport__name { font-family: var(--font-title); font-size: 22px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nz-transport__key { font-family: var(--font-data); font-size: 12px; letter-spacing: 0.1em; }
+@media (max-width: 700px) { .nz-transport { top: 0; gap: 10px; padding: 8px; } .nz-transport .nz-play { min-width: 130px; min-height: 50px; } .nz-transport__key { display: none; } }
+/* Étapes */
+.nz-step { display: grid; gap: 14px; }
+.nz-step__head { display: flex; align-items: center; gap: 14px; }
+.nz-step__n { font-size: 44px; line-height: 1; width: 44px; text-align: center; color: var(--ivoire); -webkit-text-stroke: 0; }
+.nz-step__t { margin: 0; font-family: var(--font-title); font-size: 30px; font-weight: 400; letter-spacing: 0.03em; line-height: 1; }
+.nz-step__d { margin: 2px 0 0; color: var(--cendre); font-size: 15px; }
+/* Couches : chacune avec son interrupteur */
+.nz-layers { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.nz-layer { display: grid; gap: 12px; align-content: start; padding: 14px; border: 1px solid var(--cendre); background: var(--panneau); }
+.nz-layer.is-on { border-color: var(--ivoire); }
+.nz-layer__head { display: flex; align-items: center; gap: 12px; }
+.nz-layer__t { margin: 0; font-family: var(--font-title); font-size: 24px; font-weight: 400; line-height: 1; }
+.nz-layer__d { margin: 2px 0 0; color: var(--cendre); font-size: 14px; }
+.nz-switch { display: inline-flex; align-items: center; gap: 8px; min-width: 84px; min-height: 44px; padding: 0 14px; border: 1px solid var(--cendre); background: transparent; color: var(--cendre); font-family: var(--font-data); font-size: 14px; letter-spacing: 0.14em; cursor: pointer; }
+.nz-switch__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--cendre); }
+.nz-switch.is-on { border-color: var(--ivoire); color: var(--noir); background: var(--ivoire); }
+.nz-switch.is-on .nz-switch__dot { background: var(--feu); }
+.nz-layer__items { display: flex; flex-wrap: wrap; gap: 6px; }
+.nz-tag { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--cendre); font-family: var(--font-data); font-size: 12px; letter-spacing: 0.06em; }
+.nz-tag.is-off { opacity: 0.5; text-decoration: line-through; }
+.nz-tag__x { border: 0; background: none; color: inherit; cursor: pointer; padding: 0 2px; font-size: 12px; }
+.nz-layer__add summary { cursor: pointer; font-family: var(--font-data); font-size: 12px; letter-spacing: 0.12em; color: var(--cendre); }
+.nz-layer__add .btn-row { margin-top: 8px; }

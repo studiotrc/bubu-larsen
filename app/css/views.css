@@ -161,3 +161,12 @@ input[type='text'].titleinput::placeholder { color: var(--cendre); }
 .riffgen { min-width: 0; }
 .riffgen__stage { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .riffgen__tab { min-width: 0; overflow-x: auto; }
+
+/* RIFFS : modes CRÉER / JOUE → TAB, accords par mesure, état de la prise */
+.riffgen__modes { margin: 0; }
+.riffgen__modes .tab { font-size: 22px; }
+.riffgen__bars { gap: 6px; }
+.riffgen__bar { display: inline-flex; gap: 6px; align-items: baseline; }
+.riffgen__barn { color: var(--cendre); font-size: 12px; letter-spacing: 0.08em; }
+.riffgen__status { margin: 0; font-family: var(--font-title); font-size: 20px; letter-spacing: 0.04em; }
+.riffgen__opt > input[type='number'] { width: 110px; }

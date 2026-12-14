@@ -1,25 +1,50 @@
-// NOISE GENERATOR (RIFF LAB › NOISE) : audio réel (AudioWorklet), arrêt d'urgence, presets, aléatoire, rendu, VAULT, persistance.
+// NOISE GENERATOR (RIFF LAB › SON) : audio réel (AudioWorklet), JOUER / STOP, couches, presets, aléatoire, rendu, VAULT, persistance.
 export default async function noiseTests({ test, withPage, assert, go, db, until, btn, BASE }) {
   const host = (page) => page.evaluate(() => { const h = document.querySelector('.nz').__host; const a = h.analyser; const b = new Float32Array(a.fftSize); a.getFloatTimeDomainData(b); let s = 0, p = 0; for (const v of b) { s += v * v; p = Math.max(p, Math.abs(v)); } return { mode: h.mode, rms: Math.sqrt(s / b.length), peak: p, panicked: !!h.viz?.meters?.panicked }; });
   const openHood = (page) => page.evaluate(() => document.querySelector('#nz-detail')?.setAttribute('open', '')); // moteur détaillé replié par défaut
-  const openNoise = async (page) => { await go(page, '#/lab/noise'); await page.waitForSelector('.nz-bar'); await openHood(page); };
+  const openNoise = async (page) => { await go(page, '#/lab/noise'); await page.waitForSelector('.nz-transport'); await openHood(page); };
 
-  await test('NOISE : l’onglet existe, interface en 4 zones, aucun contrôle sans effet visible, pas de débordement mobile', () => withPage({ viewport: { width: 412, height: 860 }, mobile: true }, async (page) => {
+  await test('NOISE : parcours en 4 étapes, 3 couches avec interrupteur, moteur détaillé sous le capot, pas de débordement mobile', () => withPage({ viewport: { width: 412, height: 860 }, mobile: true }, async (page) => {
     await openNoise(page);
-    assert.equal(await page.locator('.nz-zone').count(), 4);
-    const heads = await page.locator('.nz-zone__head h2').allInnerTexts(); assert.deepEqual(heads.map((t) => t.trim()), ['SOURCE', 'TRAITEMENT', 'MODULATION', 'SORTIE']);
-    for (const m of ['DESTROY', 'MUTATE', 'DRONE']) assert.ok(await page.getByRole('button', { name: m, exact: true }).isVisible(), m);
+    assert.deepEqual((await page.locator('.nz-step__t').allInnerTexts()).map((t) => t.trim()), ['POINT DE DÉPART', 'COUCHES', 'BOUTONS', 'ÉCOUTER ET GARDER']);
+    assert.equal(await page.locator('.nz-zone').count(), 3);
+    const heads = await page.locator('.nz-zone__head h2').allInnerTexts(); assert.deepEqual(heads.map((t) => t.trim()), ['SOURCES', 'MODULES', 'MODULATION']);
+    assert.deepEqual(await page.locator('.nz-layer').evaluateAll((els) => els.map((e) => e.dataset.layer)), ['base', 'drone', 'destroy']);
+    for (const l of ['base', 'drone', 'destroy']) assert.ok(await page.locator(`.nz-layer[data-layer="${l}"] .nz-switch`).isVisible(), l);
     assert.equal(await page.locator('.nz-macros .nz-param').count(), 8);
     const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); assert.ok(over <= 1, `débordement ${over}px`);
   }));
 
-  await test('NOISE : JOUER produit un son réel dans un AudioWorklet, ARRÊT D’URGENCE (bouton et Échap) coupe tout, RELANCER reprend', () => withPage(async (page) => {
+  await test('NOISE : ▶ JOUER produit un son réel (AudioWorklet), ■ STOP (même bouton, ou Échap) coupe net, ▶ JOUER reprend ; la barre reste visible en bas de page', () => withPage(async (page) => {
     await openNoise(page); await page.locator('.nz-play').click(); await page.waitForTimeout(2200);
     const a = await host(page); assert.equal(a.mode, 'worklet'); assert.ok(a.rms > 0.005, `son attendu, rms ${a.rms}`);
-    await page.locator('.nz-panic').click(); await page.waitForTimeout(500);
-    const b = await host(page); assert.equal(b.rms, 0); assert.equal(b.peak, 0); assert.equal(await page.locator('.nz-status').innerText(), 'COUPÉ (URGENCE)');
+    assert.equal((await page.locator('.nz-play').innerText()).trim(), '■ STOP');
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await page.waitForTimeout(200);
+    const box = await page.locator('.nz-transport').boundingBox(); assert.ok(box && box.y >= 0 && box.y < 120, `barre de lecture visible en haut (y=${box?.y})`);
+    await page.locator('.nz-play').click(); await page.waitForTimeout(500);
+    const b = await host(page); assert.equal(b.rms, 0); assert.equal(b.peak, 0); assert.equal(await page.locator('.nz-status').innerText(), 'ARRÊTÉ');
     await page.locator('.nz-play').click(); await page.waitForTimeout(1500); assert.ok((await host(page)).rms > 0.005, 'le son revient');
     await page.keyboard.press('Escape'); await page.waitForTimeout(500); assert.equal((await host(page)).peak, 0, 'Échap coupe aussi');
+  }));
+
+  await test('SON : chaque couche s’allume et s’éteint seule (DRONE ajoute sa nappe, OFF la coupe sans toucher au son de base)', () => withPage(async (page) => {
+    await openNoise(page);
+    const st = () => page.evaluate(() => document.querySelector('.nz').__host.state);
+    const sw = (l) => page.locator(`.nz-layer[data-layer="${l}"] .nz-switch`);
+    assert.equal(await sw('drone').getAttribute('aria-pressed'), 'false');
+    await sw('drone').click();
+    let s = await st(); const drone = s.sources.filter((x) => x.id.startsWith('drone-'));
+    assert.equal(drone.length, 1); assert.ok(drone[0].on); assert.equal(await sw('drone').getAttribute('aria-pressed'), 'true');
+    const baseOn = s.sources.filter((x) => !x.id.startsWith('drone-')).map((x) => x.on);
+    await sw('drone').click(); s = await st();
+    assert.equal(s.sources.find((x) => x.id.startsWith('drone-')).on, false, 'DRONE OFF coupe la nappe');
+    assert.deepEqual(s.sources.filter((x) => !x.id.startsWith('drone-')).map((x) => x.on), baseOn, 'le son de base ne bouge pas');
+    await sw('base').click(); s = await st();
+    assert.ok(s.sources.filter((x) => !x.id.startsWith('drone-')).every((x) => !x.on), 'SON DE BASE OFF coupe ses sources');
+    await sw('destroy').click(); s = await st();
+    assert.ok(s.chain.some((x) => x.id.startsWith('destroy-') && x.on), 'DESTRUCTION ON ajoute un destructeur');
+    await sw('destroy').click(); s = await st();
+    assert.ok(s.chain.filter((x) => x.id.startsWith('destroy-')).every((x) => !x.on), 'DESTRUCTION OFF le contourne');
   }));
 
   await test('NOISE : le limiteur tient le plafond même avec master +12 dB et macros à fond', () => withPage(async (page) => {
@@ -34,7 +59,7 @@ export default async function noiseTests({ test, withPage, assert, go, db, until
     await page.selectOption('select[aria-label="Preset"]', 'f:static-wall'); await page.waitForTimeout(400);
     assert.match((await page.locator('.nz-zone').nth(1).innerText()).toUpperCase(), /OVERDRIVE|HARD/);
     await page.selectOption('select[aria-label="Ajouter un module"]', 'delay'); await page.waitForTimeout(900);
-    await page.reload(); await page.waitForSelector('.nz-bar'); await openHood(page);
+    await page.reload(); await page.waitForSelector('.nz-transport'); await openHood(page);
     assert.match((await page.locator('.nz-zone').nth(1).innerText()).toUpperCase(), /DELAY/, 'l’état est restauré');
   }));
 
@@ -52,11 +77,11 @@ export default async function noiseTests({ test, withPage, assert, go, db, until
     assert.equal((await names()).length, 2);
   }));
 
-  await test('NOISE : Randomize LOW/MEDIUM/EXTREME avec graine reproductible, jamais silencieux', () => withPage(async (page) => {
+  await test('NOISE : tirage DOUX/MOYEN/EXTRÊME avec graine reproductible, jamais silencieux', () => withPage(async (page) => {
     await openNoise(page);
     const run = async (label, seed) => { await page.fill('.nz-seed', String(seed)); await page.getByRole('button', { name: label, exact: true }).click(); await page.waitForTimeout(700); return page.evaluate(() => JSON.stringify(document.querySelector('.nz').__host.state.chain.map((f) => [f.type, f.params]))); };
-    const a = await run('EXTREME', 4242), b = await run('EXTREME', 4242); assert.equal(a, b, 'même graine, même tirage');
-    for (const l of ['LOW', 'MEDIUM', 'EXTREME']) { await run(l, 777); const st = await page.evaluate(() => document.querySelector('.nz').__host.state); assert.ok(st.sources.length >= 1 && st.chain.length >= 1, l); assert.ok(st.master.level > -30 && st.master.level <= 18); }
+    const a = await run('EXTRÊME', 4242), b = await run('EXTRÊME', 4242); assert.equal(a, b, 'même graine, même tirage');
+    for (const l of ['DOUX', 'MOYEN', 'EXTRÊME']) { await run(l, 777); const st = await page.evaluate(() => document.querySelector('.nz').__host.state); assert.ok(st.sources.length >= 1 && st.chain.length >= 1, l); assert.ok(st.master.level > -30 && st.master.level <= 18); }
   }));
 
   await test('NOISE : rendu hors ligne → lecteur, envoi au VAULT crée un riff avec la prise, journal, rechargement des réglages', () => withPage(async (page) => {
@@ -67,12 +92,12 @@ export default async function noiseTests({ test, withPage, assert, go, db, until
     const blob = await db(page, `(await db.getAll('blobs')).filter(b => b.kind === 'audio').length`); assert.equal(blob, 1);
     await page.getByRole('button', { name: 'SAUVER DANS LE JOURNAL' }).click(); await page.locator('.modal input').fill('Test noise'); await page.getByRole('button', { name: 'SAUVER', exact: true }).click();
     const exp = await until(page, `(await db.getAll('experiments')).find(e => e.type === 'noise')`, 20000); assert.equal(exp.title, 'Test noise'); assert.ok(exp.payload.state.chain.length >= 1);
-    await go(page, `#/lab/x/${exp.id}`); await page.waitForSelector('dl.kv'); assert.match(await page.locator('#view').innerText(), /modules/i); await page.getByRole('link', { name: 'ROUVRIR DANS L’OUTIL' }).click(); await page.waitForSelector('.nz-bar'); await openHood(page);
+    await go(page, `#/lab/x/${exp.id}`); await page.waitForSelector('dl.kv'); assert.match(await page.locator('#view').innerText(), /modules/i); await page.getByRole('link', { name: 'ROUVRIR DANS L’OUTIL' }).click(); await page.waitForSelector('.nz-transport'); await openHood(page);
     assert.match((await page.locator('.nz-zone').nth(1).innerText()).toUpperCase(), /FEEDBACK/);
   }));
 
   await test('NOISE : MUTATE — mutation d’un rendu, arbre de lignée, réutilisation comme source', () => withPage(async (page) => {
-    await openNoise(page); await page.getByRole('button', { name: 'MUTATE', exact: true }).click(); await page.waitForSelector('.nz-matrix');
+    await openNoise(page); await page.locator('#nz-mutate summary').click(); await page.waitForSelector('.nz-matrix');
     await page.getByRole('button', { name: 'FUZZ HIGH' }).click(); await page.waitForSelector('.nz-lin audio', { timeout: 60000 });
     assert.equal(await page.locator('.nz-lin').count(), 1);
     await page.getByRole('button', { name: 'COMME SOURCE' }).click(); await page.waitForTimeout(500);

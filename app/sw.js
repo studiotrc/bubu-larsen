@@ -1,7 +1,7 @@
 // Service worker : tout est précaché à l'installation → fonctionnement hors ligne complet dès le premier lancement.
 // La liste PRECACHE et VERSION sont générées par scripts/build.mjs (ne pas éditer entre les marqueurs).
 /*BUILD:START*/
-const VERSION = "487aed69a5";
+const VERSION = "830b243b05";
 const PRECACHE = [
   "./",
   "./assets/art/emblem-maskable.svg",
@@ -113,6 +113,7 @@ const PRECACHE = [
   "./js/audio/analysis2.js",
   "./js/audio/encode.js",
   "./js/audio/forensics.js",
+  "./js/audio/guitarRig.js",
   "./js/audio/mic.js",
   "./js/audio/recorder.js",
   "./js/audio/synth.js",
@@ -167,6 +168,7 @@ const PRECACHE = [
   "./js/tab/pdf.js",
   "./js/tab/player.js",
   "./js/tab/riffgen.js",
+  "./js/tab/transcribe.js",
   "./js/ui/analysisView.js",
   "./js/ui/autosave.js",
   "./js/ui/common.js",

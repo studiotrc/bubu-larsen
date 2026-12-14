@@ -6,7 +6,7 @@ import { generateRiff } from '../../app/js/tab/riffgen.js';
 import { toMidi, parseMidi } from '../../app/js/tab/export.js';
 import { tuningMidis } from '../../app/js/audio/theory.js';
 
-const A = generateRiff({ style: 'dbeat', tuning: 'dropD', bars: 2, seed: 1 });
+const A = generateRiff({ style: 'crust', tuning: 'dropD', bars: 2, seed: 2 });
 const B = generateRiff({ style: 'doom', tuning: 'dropD', bars: 4, seed: 2, tempo: 60 });
 const tabs = new Map([['a', A], ['b', B]]);
 const song = () => ({ title: 'T', tempo: 150, sections: [

@@ -35,6 +35,57 @@ export function karplusStrong(freq, sr, seconds, { t60 = 2.5, brightness = 0.6, 
   return out;
 }
 
+/**
+ * Corde de guitare ÉLECTRIQUE : même boucle que karplusStrong, mais l'excitation porte la position du médiator
+ * (filtre en peigne : harmoniques creusées) et la sortie passe par un micro double bobinage placé près du chevalet
+ * (second peigne + léger adoucissement). Sustain long : la corde résonne comme sur un ampli fort.
+ */
+export function electricString(freq, sr, seconds, { t60 = 6, brightness = 0.75, seed = 1, pick = 0.14, pickup = 0.11 } = {}) {
+  const len = Math.floor(sr * seconds);
+  const out = new Float32Array(len);
+  const P = sr / freq - 0.5;
+  let N = Math.floor(P);
+  let frac = P - N;
+  if (frac < 0.1) { N -= 1; frac += 1; }
+  const C = (1 - frac) / (1 + frac);
+  const decay = Math.pow(0.001, 1 / (freq * t60));
+  const rnd = prng(seed + Math.round(freq * 100));
+  // Excitation : la corde est tirée par le médiator au point `pick` puis lâchée → forme triangulaire (harmoniques en 1/n²,
+  // fondamentale forte), plus un peu de bruit d'attaque dont la part monte avec `brightness`.
+  const buf = new Float32Array(N);
+  const kp = Math.max(1, Math.min(N - 1, Math.round(N * pick)));
+  let prev = 0, mean = 0;
+  for (let i = 0; i < N; i++) {
+    const tri = i < kp ? i / kp : (N - i) / (N - kp);
+    const x = rnd() * 2 - 1; prev = 0.5 * x + 0.5 * prev;
+    buf[i] = tri + 0.35 * brightness * prev; mean += buf[i];
+  }
+  mean /= N; for (let i = 0; i < N; i++) buf[i] -= mean;
+  // Attaque du médiator : quelques millisecondes de frottement brillant avant que la corde ne vibre seule.
+  // C'est ce « tchak » qui rend une guitare saturée articulée quand on regratte le même accord.
+  const pickLen = Math.min(len, Math.floor(sr * 0.006));
+  const pickNoise = new Float32Array(pickLen);
+  let pn = 0;
+  for (let i = 0; i < pickLen; i++) { const x = rnd() * 2 - 1; pickNoise[i] = (x - pn) * 0.55 * Math.exp(-i / (sr * 0.0015)) * (0.5 + 0.5 * brightness); pn = x; }
+  let idx = 0, prevX = 0, apIn = 0, apOut = 0;
+  const kq = Math.max(1, Math.round(N * pickup));
+  const hist = new Float32Array(kq + 1);
+  let h = 0, lp = 0;
+  for (let i = 0; i < len; i++) {
+    const x = buf[idx];
+    const old = hist[h]; hist[h] = x; if (++h > kq) h = 0;
+    lp = 0.6 * (x - old) + 0.4 * lp;                 // micro : peigne + inductance qui arrondit l'aigu
+    out[i] = lp + (i < pickLen ? pickNoise[i] : 0);
+    const l = decay * 0.5 * (x + prevX);
+    prevX = x;
+    const ap = C * (l - apOut) + apIn;
+    apIn = l; apOut = ap;
+    buf[idx] = ap;
+    if (++idx >= N) idx = 0;
+  }
+  return out;
+}
+
 function softClip(buf, drive) {
   if (drive <= 1) return;
   const norm = Math.tanh(drive);

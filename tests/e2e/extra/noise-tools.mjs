@@ -2,7 +2,7 @@
 export default async function noiseToolsTests({ test, withPage, assert, go, db, until, btn, WAV_RIFF, readFileSync }) {
   const stateOf = (page) => page.evaluate(() => document.querySelector('.nz').__host.state);
   const openTools = async (page, tab) => {
-    await go(page, '#/lab/noise'); await page.waitForSelector('.nz-bar');
+    await go(page, '#/lab/noise'); await page.waitForSelector('.nz-transport');
     await page.locator('#nz-tools > summary').click();
     await page.getByRole('button', { name: tab, exact: true }).click();
   };
@@ -36,7 +36,7 @@ export default async function noiseToolsTests({ test, withPage, assert, go, db, 
     let mx = 0; for (let i = 0; i < 10; i++) { mx = Math.max(mx, await page.evaluate(() => { const a = document.querySelector('.nz').__host.analyser, b = new Float32Array(a.fftSize); a.getFloatTimeDomainData(b); return Math.max(...b.map(Math.abs)); })); await page.waitForTimeout(80); }
     assert.ok(mx <= 1.0, 'crête ' + mx);
     await btn(page, 'KILL (vide la boucle)').click(); await page.waitForTimeout(1200); assert.ok((await levelNow(page)) < 0.01, 'KILL vide la boucle');
-    await page.locator('.nz-panic').first().click(); await page.waitForTimeout(400); assert.equal(await levelNow(page), 0, 'l’arrêt d’urgence coupe aussi l’instrument');
+    assert.equal((await page.locator('.nz-play').innerText()).trim(), '■ STOP'); await page.locator('.nz-play').click(); await page.waitForTimeout(400); assert.equal(await levelNow(page), 0, '■ STOP coupe aussi l’instrument');
   }));
 
   await test('NOISE OUTILS : AUTOPSIE — analyse un fichier, plan justifié par les mesures, application, rendu, export WAV (saveFile)', () => withPage({ noPicker: true }, async (page) => {

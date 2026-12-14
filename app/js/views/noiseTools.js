@@ -85,7 +85,7 @@ export function noiseToolsPanel(ctx) {
       undo = host.state; host.load(r.state); ctx.renderAll(); draw(); seedIn.value = ''; seedIn.placeholder = `dernière : ${seed}`;
       info.textContent = `Pédalier ${PEDAL_STYLES[o.style].label} · ${r.state.chain.length} pédale(s) · graine ${seed}${r.attempts > 1 ? ` · ${r.attempts} essais` : ''} · vérifié : ni silencieux ni emballé.`;
     };
-    const listen = async () => { try { await host.start(); ctx.setPlayUi(); } catch (e) { toast(`Audio indisponible : ${e.message}`, { error: true }); } };
+    const listen = async () => { try { if (ctx.play) await ctx.play(); else await host.start(); ctx.setPlayUi(); } catch (e) { toast(`Audio indisponible : ${e.message}`, { error: true }); } };
     const save = async () => {
       const st = host.state; if (!st.chain.length) { toast('Rien à sauver : la chaîne est vide.'); return; }
       const name = await promptBox({ title: 'SAUVER CE PÉDALIER', label: 'NOM', value: '', confirmLabel: 'SAUVER' }); if (!name) return;
@@ -98,14 +98,14 @@ export function noiseToolsPanel(ctx) {
       h('div', { class: 'btn-row' }, h('button', { class: 'btn btn--solid btn--sm', type: 'button', onclick: gen }, 'GÉNÉRER LE PÉDALIER'), h('button', { class: 'btn btn--sm', type: 'button', onclick: listen }, 'ÉCOUTER'),
         h('button', { class: 'btn btn--sm', type: 'button', onclick: () => { if (!undo) { toast('Rien à annuler.'); return; } const cur = host.state; host.load(undo); undo = cur; ctx.renderAll(); draw(); } }, 'ANNULER / RÉTABLIR'), h('button', { class: 'btn btn--sm', type: 'button', onclick: save }, 'SAUVER LE PÉDALIER')),
       info, h('div', { class: 'label' }, 'CHAÎNE (ordre du signal) — verrouille ce qui te plaît, retire le reste, puis régénère'), list,
-      h('p', { class: 'note' }, 'Les réglages fins de chaque pédale sont dans la zone 02 : tout ce qui est généré s’y édite.'));
+      h('p', { class: 'note' }, 'Les réglages fins de chaque pédale sont juste en dessous, dans TON PÉDALIER.'));
   }
 
   // =================== FEEDBACK INSTRUMENT ===================
   function instrumentPane() {
     const o = { root: 40, scale: 'minor' }; let fxId = null, last = null; const api = { state: () => host.state, call: (m, ...a) => host.call(m, ...a), nodeCall: (id, m, ...a) => host.nodeCall(id, m, ...a) };
     const pads = h('div', { class: 'nz-pads', role: 'group', 'aria-label': 'Pads de résonance' }), status = h('p', { class: 'note mono', role: 'status' }, 'Appuie sur un pad : la résonance démarre, le son dure tant que le gain de boucle la soutient.');
-    const ensure = async () => { try { await host.start(); ctx.setPlayUi(); } catch (e) { toast(`Audio indisponible : ${e.message}`, { error: true }); return false; } if (host.panicked) { toast('Arrêt d’urgence actif : appuie sur RELANCER d’abord.'); return false; } const before = host.state.chain.length; fxId = ensureInstrument(api); if (host.state.chain.length !== before) { ctx.renderAll(); drawCtl(); } return true; };
+    const ensure = async () => { try { if (ctx.play) await ctx.play(); else await host.start(); ctx.setPlayUi(); } catch (e) { toast(`Audio indisponible : ${e.message}`, { error: true }); return false; } if (host.panicked) { toast('Arrêt d’urgence actif : appuie sur RELANCER d’abord.'); return false; } const before = host.state.chain.length; fxId = ensureInstrument(api); if (host.state.chain.length !== before) { ctx.renderAll(); drawCtl(); } return true; };
     // Les sources du Noise excitent aussi la boucle : pour jouer l'instrument seul, elles sont coupées le temps du jeu, puis remises telles quelles.
     let muteSrc = true; const muted = [];
     const applyMute = () => { if (!muteSrc) return; let n = 0; for (const s of host.state.sources) if (s.on) { host.call('setSource', s.id, { on: false }); muted.push(s.id); n++; } if (n) ctx.renderAll(); };
