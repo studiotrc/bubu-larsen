@@ -51,7 +51,10 @@ export function filterRiffs(riffs, f, { now = Date.now() } = {}) {
 
 /** Tags existants (uniques sans tenir compte de la casse ni des accents, ordre alphabétique) pour le sélecteur de filtre. */
 export function allTags(riffs) {
+  // Variantes fusionnées (doom / Doom) ; la forme affichée ne dépend pas de l'ordre de la base :
+  // la plus fréquente, à égalité la plus « minuscule », puis l'ordre alphabétique.
   const m = new Map();
-  for (const t of riffs.flatMap((r) => r.tags || [])) { const k = norm(t); if (k && !m.has(k)) m.set(k, t); }
-  return [...m.values()].sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
+  for (const t of riffs.flatMap((r) => r.tags || [])) { const k = norm(t); if (!k) continue; const v = m.get(k) || new Map(); v.set(t, (v.get(t) || 0) + 1); m.set(k, v); }
+  const pick = (v) => [...v.entries()].sort((a, b) => b[1] - a[1] || (a[0] === a[0].toLowerCase() ? -1 : 0) - (b[0] === b[0].toLowerCase() ? -1 : 0) || a[0].localeCompare(b[0]))[0][0];
+  return [...m.values()].map(pick).sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
 }

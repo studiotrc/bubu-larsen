@@ -37,7 +37,7 @@ async function decodeBlob(blobId, host) {
 }
 const decodeFile = async (file, host) => { const ctx = host.ctx || new (window.AudioContext || window.webkitAudioContext)(); const buf = await ctx.decodeAudioData(await file.arrayBuffer()); const n = Math.min(buf.length, Math.round(buf.sampleRate * 30)); const L = Float32Array.from(buf.getChannelData(0).subarray(0, n)); return { L, R: buf.numberOfChannels > 1 ? Float32Array.from(buf.getChannelData(1).subarray(0, n)) : Float32Array.from(L), sr: buf.sampleRate, name: file.name.replace(/\.[^.]+$/, '') }; };
 
-export async function noiseTool(seed) {
+export async function noiseTool(seed, { focus = 'sound' } = {}) {
   const host = new NoiseHost(); const ui = { modes: new Set(['destroy']), locks: new Set(), open: new Set(), lastSeed: null, snaps: {}, render: null, lineage: [], mutSrc: 'current', mutBuf: null };
   let alive = true, raf = 0, saveTimer = 0;
   // --- état initial : expérience ouverte > dernier état > preset d'usine ---
@@ -292,18 +292,30 @@ export async function noiseTool(seed) {
   const toolsDrawer = h('details', { class: 'drawer', id: 'nz-tools' }, h('summary', null, 'OUTILS — PEDALBOARD · INSTRUMENT · AUTOPSIE · COLLISION'), toolsHost);
   toolsDrawer.addEventListener('toggle', () => { if (toolsDrawer.open) buildTools(); });
   const Z = (num, title, hint, ...kids) => h('section', { class: 'nz-zone' }, h('header', { class: 'nz-zone__head' }, h('span', { class: 'display num-outline nz-zone__num', 'aria-hidden': 'true' }, num), h('div', null, h('h2', { class: 'display h2' }, title), h('p', { class: 'kicker' }, hint))), ...kids);
-  root.append(
-    // NIVEAU 1 — l'essentiel : jouer, couper, régler d'un geste
-    h('section', { class: 'nz-l1 panel' }, topbar, h('div', { class: 'nz-l1__macros' }, h('div', { class: 'label' }, 'MACROS — un geste, plusieurs réglages'), macrosBox)),
-    // NIVEAU 2 — contextuel : choisir, tirer au hasard, ajouter ce qui sert au mode choisi
-    h('section', { class: 'nz-l2' }, h('div', { class: 'nz-l2__row' }, h('span', { class: 'kicker' }, 'PRESET'), presetBox), h('div', { class: 'nz-l2__row' }, h('span', { class: 'kicker' }, 'ALÉATOIRE'), randRow), lockBox, modePanels),
-    Z('01', 'SOURCE', 'Ce qui produit le son — empile-en autant que tu veux', srcBox, h('div', { class: 'nz-row' }, srcAdd)),
-    Z('02', 'TRAITEMENT', 'Le signal traverse les modules dans l’ordre, du haut vers le bas', chainBox, h('div', { class: 'nz-row' }, fxAdd)),
-    Z('03', 'MODULATION', 'Ce qui fait bouger les réglages', modBox, h('div', { class: 'nz-row' }, modAdd)),
-    Z('04', 'SORTIE', 'Niveau, limiteur, écoute et export', outBox),
-    // NIVEAU 3 — avancé : tiroirs
-    toolsDrawer,
-    h('details', { class: 'drawer' }, h('summary', null, 'SONS PRÉCÉDENTS'), prevBox));
+  const L1 = h('section', { class: 'nz-l1 panel' }, topbar, h('div', { class: 'nz-l1__macros' }, h('div', { class: 'label' }, 'MACROS — un geste, plusieurs réglages'), macrosBox));
+  const L2 = h('section', { class: 'nz-l2' }, h('div', { class: 'nz-l2__row' }, h('span', { class: 'kicker' }, 'PRESET'), presetBox), h('div', { class: 'nz-l2__row' }, h('span', { class: 'kicker' }, 'ALÉATOIRE'), randRow), lockBox, modePanels);
+  const zSrc = Z('01', 'SOURCE', 'Ce qui produit le son — empile-en autant que tu veux', srcBox, h('div', { class: 'nz-row' }, srcAdd));
+  const zMod = Z('03', 'MODULATION', 'Ce qui fait bouger les réglages', modBox, h('div', { class: 'nz-row' }, modAdd));
+  const zOut = Z('04', 'SORTIE', 'Niveau, limiteur, écoute et export', outBox);
+  const hood = (...kids) => h('details', { class: 'drawer nz-hood', id: 'nz-detail' }, h('summary', null, 'SOUS LE CAPOT — sources, effets, modulation'), h('div', { class: 'stack', style: { gap: '28px' } }, ...kids));
+  const prev = h('details', { class: 'drawer' }, h('summary', null, 'SONS PRÉCÉDENTS'), prevBox);
+  if (focus === 'pedals') {
+    // CRÉATEUR DE PÉDALES : tirer un pédalier, l'entendre, retoucher chaque pédale. Le reste du moteur reste accessible sous le capot.
+    const pedals = noiseToolsPanel({ ...toolsCtx, only: 'pedalboard' });
+    root.append(L1,
+      h('section', { class: 'nz-pedals panel' }, h('div', { class: 'label' }, 'TIRER UN PÉDALIER'), h('p', { class: 'lede' }, 'Choisis un style, génère, puis JOUER : la chaîne passe dans tes pédales, vérifiée ni muette ni emballée.'), pedals),
+      Z('02', 'TON PÉDALIER', 'Dans l’ordre du signal : retouche, déplace, coupe chaque pédale', chainBox, h('div', { class: 'nz-row' }, fxAdd)),
+      zOut, hood(L2, zSrc, zMod), prev);
+  } else {
+    root.append(
+      // NIVEAU 1 — l'essentiel : jouer, couper, régler d'un geste
+      L1,
+      // NIVEAU 2 — partir de quelque chose : preset, tirage, mode
+      L2,
+      // NIVEAU 3 — le moteur détaillé, replié ; la sortie (écoute, export) reste visible
+      hood(zSrc, Z('02', 'TRAITEMENT', 'Le signal traverse les modules dans l’ordre, du haut vers le bas', chainBox, h('div', { class: 'nz-row' }, fxAdd)), zMod),
+      zOut, toolsDrawer, prev);
+  }
 
   // ====== boucle d'affichage : données réelles uniquement ======
   const onViz = (e) => {

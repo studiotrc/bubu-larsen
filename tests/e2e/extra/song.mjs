@@ -9,7 +9,7 @@ export default async function songTests({ test, withPage, assert, go, db, until,
   await test('SONG ARCHITECT : sections, riffs, répétitions, ordre ; les riffs sources ne changent pas ; écoute et export Logic (ZIP)', () => withPage({ noPicker: true }, async (page) => {
     await go(page, '#/vault'); const [a, b] = await seed(page);
     const before = await db(page, `JSON.stringify((await db.getAll('tabs')).map((t) => t.data))`);
-    await go(page, '#/vault'); await page.getByRole('button', { name: 'NOUVEAU MORCEAU' }).first().click();
+    await go(page, '#/vault'); await page.getByRole('tab', { name: 'MORCEAUX' }).click(); await page.getByRole('button', { name: 'NOUVEAU MORCEAU' }).first().click();
     await page.waitForURL(/#\/vault\/song\//); await page.waitForSelector('.titleinput');
     await page.locator('.titleinput').fill('MON MORCEAU'); await page.getByLabel('Tempo du morceau').fill('140');
     await btn(page, '+ INTRO').click(); await btn(page, '+ REFRAIN').click();
@@ -46,8 +46,8 @@ export default async function songTests({ test, withPage, assert, go, db, until,
     await go(page, '#/vault'); await go(page, `#/vault/riff/${a}`); await page.waitForSelector('.titleinput');
     await page.locator('details.drawer > summary', { hasText: 'VERSIONS' }).click();
     await page.getByRole('button', { name: 'COMPARER AVEC L’ACTUEL' }).click();
-    await page.waitForSelector('.diffbars .dbar--changed');
-    assert.ok(await page.locator('.diffbars .dbar--changed').count() >= 1);
+    // le comparatif peut se redessiner une fois (A/B recalculés) : on attend l'état stable plutôt qu'un instantané
+    await page.waitForFunction(() => document.querySelectorAll('.diffbars .dbar--changed').length >= 1, null, { timeout: 8000 });
     assert.match(await page.locator('.drawer table.data').first().innerText(), /RIFF MODIFIÉ/);
     // restauration : l'état modifié est conservé comme nouvelle version
     await page.getByRole('button', { name: 'RESTAURER', exact: true }).first().click();

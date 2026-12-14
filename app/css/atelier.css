@@ -154,3 +154,7 @@ body[data-mod='vault'] .formhead::before { opacity: 0.4; }
 /* Lien « Sauvegardes » : dans la colonne sur bureau, dans le pied de page sur mobile (la barre du bas reste réservée aux trois modules) */
 .foot__data { display: none; }
 @media (max-width: 899px) { .foot__data { display: inline-flex; margin-left: auto; } #foot { flex-wrap: wrap; } }
+
+/* Navigation : les trois créateurs d'abord, le rangement en retrait */
+.nav__group--quiet .nav__item--small { font-size: 17px; padding: 8px 20px; color: var(--cendre); }
+.nav__group--quiet .nav__item--small:hover, .nav__group--quiet .nav__item--small[aria-current='page'] { color: var(--blanc); }

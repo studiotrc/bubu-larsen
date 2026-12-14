@@ -98,7 +98,7 @@ export function noiseToolsPanel(ctx) {
       h('div', { class: 'btn-row' }, h('button', { class: 'btn btn--solid btn--sm', type: 'button', onclick: gen }, 'GÉNÉRER LE PÉDALIER'), h('button', { class: 'btn btn--sm', type: 'button', onclick: listen }, 'ÉCOUTER'),
         h('button', { class: 'btn btn--sm', type: 'button', onclick: () => { if (!undo) { toast('Rien à annuler.'); return; } const cur = host.state; host.load(undo); undo = cur; ctx.renderAll(); draw(); } }, 'ANNULER / RÉTABLIR'), h('button', { class: 'btn btn--sm', type: 'button', onclick: save }, 'SAUVER LE PÉDALIER')),
       info, h('div', { class: 'label' }, 'CHAÎNE (ordre du signal) — verrouille ce qui te plaît, retire le reste, puis régénère'), list,
-      h('p', { class: 'note' }, 'Les réglages fins de chaque pédale sont dans la zone 02 TRAITEMENT : tout ce qui est généré s’y édite.'));
+      h('p', { class: 'note' }, 'Les réglages fins de chaque pédale sont dans la zone 02 : tout ce qui est généré s’y édite.'));
   }
 
   // =================== FEEDBACK INSTRUMENT ===================
@@ -206,6 +206,7 @@ export function noiseToolsPanel(ctx) {
     ctx.disposeTool(); bar.replaceChildren(...Object.entries(panes).map(([k, [l]]) => chip(l, k === tab, () => { tab = k; show(); })));
     body.replaceChildren(h('p', { class: 'note' }, 'Chargement…')); const node = await panes[tab][1](); body.replaceChildren(node);
   }
-  const root = h('div', { class: 'stack' }, bar, body); show(); root.__tab = () => tab; root.__select = (k) => { tab = k; show(); };
+  if (ctx.only) { tab = ctx.only; for (const k of Object.keys(panes)) if (k !== ctx.only) delete panes[k]; }
+  const root = h('div', { class: 'stack' }, ctx.only ? '' : bar, body); show(); root.__tab = () => tab; root.__select = (k) => { tab = k; show(); };
   return root;
 }

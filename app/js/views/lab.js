@@ -22,7 +22,18 @@ import { riffGenTool } from './riffgen.js';
 import { forensicsTool } from './forensics.js';
 import { liveTool } from './live.js';
 
-const TABS = [['harmonic', 'HARMONIE'], ['riffs', 'RIFFS'], ['noise', 'NOISE'], ['ab', 'COMPARER A/B'], ['analysis', 'ANALYSE'], ['forensics', 'FORENSICS'], ['live', 'LIVE'], ['journal', 'JOURNAL']];
+// Riff Lab : trois créateurs au premier plan, les outils d'écoute et de théorie rangés à part.
+const CREATORS = [['riffs', 'RIFFS', 'Un riff jouable, avec sa TAB, en un geste.'], ['noise', 'SON', 'Du bruit à la nappe : joue, tourne les macros.'], ['pedals', 'PÉDALES', 'Un pédalier tiré au sort, prêt à jouer.']];
+const TOOLS = [
+  ['harmonic', 'HARMONIE', 'Une gamme sur le manche, ses accords, les mouvements possibles.'],
+  ['analysis', 'ANALYSE', 'Une prise : tempo, tonalité, accords et spectre.'],
+  ['ab', 'COMPARER A/B', 'Deux prises côte à côte, l’écart mesuré.'],
+  ['forensics', 'FORENSICS', 'Une prise au microscope : attaques, harmoniques, résonances, bruit.'],
+  ['live', 'LIVE', 'Accordeur, niveaux et tempo en direct.'],
+  ['journal', 'JOURNAL', 'Tes expériences sauvées.'],
+];
+const TABS = [...CREATORS, ...TOOLS];
+const isCreator = (t) => CREATORS.some(([k]) => k === t);
 const SCALE_OPTIONS = Object.entries(SCALES).map(([k, v]) => [k, v.label]);
 const TUNING_OPTIONS = TUNINGS.map((t) => [t.id, t.label]);
 const ROOT_OPTIONS = NOTE_SHARP.map((n, i) => [String(i), n]);
@@ -225,8 +236,17 @@ async function journalTool() {
 }
 
 // ---------- Page ----------
-async function labView({ tab = 'harmonic' }) {
-  if (!TABS.some(([k]) => k === tab)) tab = 'harmonic';
+function creatorTabs(tab) {
+  return h('nav', { class: 'creators', 'aria-label': 'Créateurs' }, CREATORS.map(([k, label, d], i) => h('a', { class: 'creator', href: `#/lab/${k}`, 'aria-current': k === tab ? 'page' : null },
+    h('span', { class: 'creator__n' }, String(i + 1).padStart(2, '0')), h('span', { class: 'display creator__t' }, label), h('span', { class: 'creator__d' }, d))));
+}
+function toolsHub() {
+  return h('div', { class: 'stack', style: { gap: '18px' } },
+    h('p', { class: 'lede' }, 'Pour écouter, mesurer, comprendre. Rien d’obligatoire : les créateurs suffisent pour jouer.'),
+    h('div', { class: 'toolgrid' }, TOOLS.map(([k, label, d]) => h('a', { class: 'toolcard', href: `#/lab/${k}` }, h('span', { class: 'display toolcard__t' }, label), h('span', { class: 'toolcard__d' }, d)))));
+}
+async function labView({ tab = 'riffs' }) {
+  if (tab !== 'outils' && !TABS.some(([k]) => k === tab)) tab = 'riffs';
   const q = currentQuery();
   let seed = null;
   if (tab === 'harmonic' && q.get('riff')) {
@@ -236,14 +256,19 @@ async function labView({ tab = 'harmonic' }) {
   if (q.get('exp')) { const e = await db.get('experiments', q.get('exp')); if (e) seed = e.payload; }
   let extraCleanup = null;
   let body;
-  if (tab === 'noise') { const r = await noiseTool(seed); body = r.node; extraCleanup = r.cleanup; }
+  if (tab === 'outils') body = toolsHub();
+  else if (tab === 'noise' || tab === 'pedals') { const r = await noiseTool(seed, { focus: tab === 'pedals' ? 'pedals' : 'sound' }); body = r.node; extraCleanup = r.cleanup; }
   else if (tab === 'riffs') body = await riffGenTool();
   else if (tab === 'forensics') { const r = await forensicsTool(seed); body = r.node; extraCleanup = r.cleanup; }
   else if (tab === 'live') { const r = await liveTool(); body = r.node; extraCleanup = r.cleanup; }
   else body = tab === 'harmonic' ? await harmonicTool(seed) : tab === 'ab' ? await abTool(seed) : tab === 'analysis' ? await analysisTool(seed) : await journalTool();
-  const tabs = h('div', { class: 'tabs', role: 'tablist' }, TABS.map(([k, label]) => h('a', { class: 'tab', role: 'tab', href: `#/lab/${k}`, 'aria-selected': String(k === tab), style: { display: 'inline-flex', alignItems: 'center' } }, label)));
-  const node = h('div', null, pageHead({ num: '02', title: 'Riff Lab', subtitle: 'Expérimentation musicale et sonore' }), tabs, body);
-  return { node, title: 'Riff Lab', cleanup: () => { stopSynth(); stopAllPlayers(); extraCleanup?.(); } };
+  const tool = TOOLS.find(([k]) => k === tab);
+  const head = isCreator(tab) ? creatorTabs(tab)
+    : h('div', { class: 'stack', style: { gap: '6px', marginBottom: '22px' } },
+      h('div', { class: 'crumb' }, h('a', { href: '#/lab/outils' }, 'OUTILS'), tool ? ` / ${tool[1]}` : ''),
+      tool ? h('p', { class: 'lede' }, tool[2]) : '');
+  const node = h('div', null, pageHead({ num: '02', title: 'Riff Lab', subtitle: tab === 'outils' || tool ? 'Outils d’écoute et de théorie' : 'Créer : riffs, son, pédales' }), head, body);
+  return { node, title: tool ? tool[1] : 'Riff Lab', cleanup: () => { stopSynth(); stopAllPlayers(); extraCleanup?.(); } };
 }
 
 // ---------- Fiche d'expérience ----------
@@ -277,7 +302,7 @@ async function experimentView({ id }) {
 }
 
 export function registerLab() {
-  route('/lab', () => 'lab', () => labView({}));
-  route('/lab/x/:id', () => 'lab', experimentView);
-  route('/lab/:tab', () => 'lab', labView);
+  route('/lab', () => 'lab:riffs', () => labView({}));
+  route('/lab/x/:id', () => 'lab:outils', experimentView);
+  route('/lab/:tab', (p) => `lab:${isCreator(p.tab) ? p.tab : 'outils'}`, labView);
 }

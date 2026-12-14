@@ -17,7 +17,7 @@ import { versionsPanel } from '../ui/versionsPanel.js';
 import { exportRiffBundle } from '../lib/exports.js';
 import { saveFile } from '../lib/platform.js';
 import { toMidi, toText } from '../tab/export.js';
-import { modal } from '../ui/common.js';
+import { modal, lede } from '../ui/common.js';
 import { filterRiffs, defaultFilters, activeCount, allTags, SORTS } from '../lib/riffFilter.js';
 
 const KEY_OPTIONS = [['', '—'], ...NOTE_SHARP.map((n, i) => [String(i), n])];
@@ -75,7 +75,7 @@ async function listView() {
   async function createProject() { const p = await db.save('projects', emptyProject({ title: 'NOUVEAU PROJET', space: filters.space || null })); go(`/vault/project/${p.id}`); }
 
   const tabsEl = h('div', { class: 'tabs', role: 'tablist' },
-    ['riffs', 'songs', 'projects'].map((t) => h('button', { class: 'tab', role: 'tab', type: 'button', 'aria-selected': String(t === tab), id: `tab-${t}`, onclick: (e) => { tab = t; [...tabsEl.children].forEach((b) => b.setAttribute('aria-selected', String(b === e.currentTarget))); toolbar.hidden = t !== 'riffs'; more.hidden = t !== 'riffs'; draw(); } }, t === 'riffs' ? 'RIFFS' : t === 'songs' ? 'MORCEAUX' : 'PROJETS')));
+    ['riffs', 'songs', 'projects'].map((t) => h('button', { class: 'tab', role: 'tab', type: 'button', 'aria-selected': String(t === tab), id: `tab-${t}`, onclick: (e) => { tab = t; [...tabsEl.children].forEach((b) => b.setAttribute('aria-selected', String(b === e.currentTarget))); toolbar.hidden = t !== 'riffs'; more.hidden = t !== 'riffs'; drawActions(); draw(); } }, t === 'riffs' ? 'RIFFS' : t === 'songs' ? 'MORCEAUX' : 'PROJETS')));
 
   const q = h('input', { type: 'search', placeholder: 'Rechercher : titre, tag, accord…', 'aria-label': 'Rechercher', oninput: debounce((e) => { filters.q = e.target.value; draw(); }, 200) });
   const sel = (opts, value, label, key) => selectEl(opts, value, { 'aria-label': label, style: { width: 'auto' }, onchange: (e) => { filters[key] = e.target.value; draw(); } });
@@ -86,11 +86,11 @@ async function listView() {
   const toolbar = h('div', { class: 'toolbar' },
     h('div', { class: 'field' }, q),
     sel([['', 'Tous les espaces'], ...Object.values(SPACES).map((s) => [s.id, s.label])], '', 'Espace', 'space'),
-    sel([['', 'Tous accordages'], ...TUNING_OPTIONS], '', 'Accordage', 'tuning'),
     toggle('fav', '★ FAVORIS'));
   const more = h('details', { class: 'filters' },
     h('summary', null, 'FILTRES ET TRI'),
     h('div', { class: 'toolbar' },
+      sel([['', 'Tous accordages'], ...TUNING_OPTIONS], '', 'Accordage', 'tuning'),
       tagSel,
       sel([['', 'Toutes tonalités'], ...NOTE_SHARP.map((n, i) => [String(i), `Tonique ${n}`])], '', 'Tonalité', 'keyRoot'),
       num('bpmMin', 'Tempo minimum', 'BPM MIN'), num('bpmMax', 'Tempo maximum', 'BPM MAX'),
@@ -99,14 +99,20 @@ async function listView() {
       sel(SORTS, 'recent', 'Tri', 'sort'),
       h('button', { class: 'btn btn--sm', type: 'button', onclick: () => { Object.assign(filters, defaultFilters()); root.querySelectorAll('.toolbar input, .toolbar select').forEach((el) => { if (el.tagName === 'SELECT') el.selectedIndex = 0; else el.value = ''; }); root.querySelectorAll('.toolbar button[aria-pressed]').forEach((b) => b.setAttribute('aria-pressed', 'false')); draw(); } }, 'TOUT RÉINITIALISER')));
 
+  const LEDE = { riffs: 'Une idée par fiche : prise audio, tablature, accords.', songs: 'Un morceau assemble tes riffs en sections, sans jamais les modifier.', projects: 'Un projet regroupe des riffs : EP, split, démo.' };
+  const actions = h('div', { class: 'btn-row', style: { marginBottom: '22px' } });
+  const ledeEl = lede('');
+  function drawActions() {
+    ledeEl.textContent = LEDE[tab];
+    actions.replaceChildren(...(tab === 'riffs'
+      ? [h('button', { class: 'btn btn--solid btn--rec', type: 'button', onclick: () => quickRecord(filters.space || null) }, 'ENREGISTRER UNE IDÉE'), h('button', { class: 'btn', type: 'button', onclick: createRiff }, 'NOUVEAU RIFF')]
+      : tab === 'songs' ? [h('button', { class: 'btn btn--solid', type: 'button', onclick: createSong }, 'NOUVEAU MORCEAU')]
+        : [h('button', { class: 'btn btn--solid', type: 'button', onclick: createProject }, 'NOUVEAU PROJET')]));
+  }
+  drawActions();
   root.append(
     pageHead({ num: '01', title: 'Riff Vault', subtitle: 'Bibliothèque et composition' }),
-    h('div', { class: 'btn-row', style: { marginBottom: '22px' } },
-      h('button', { class: 'btn btn--solid btn--rec', type: 'button', onclick: () => quickRecord(filters.space || null) }, 'ENREGISTRER UNE IDÉE'),
-      h('button', { class: 'btn', type: 'button', onclick: createRiff }, 'NOUVEAU RIFF'),
-      h('button', { class: 'btn', type: 'button', onclick: createSong }, 'NOUVEAU MORCEAU'),
-      h('button', { class: 'btn', type: 'button', onclick: createProject }, 'NOUVEAU PROJET')),
-    tabsEl, toolbar, more, body);
+    tabsEl, ledeEl, actions, toolbar, more, body);
   await draw();
   return { node: root, title: 'Riff Vault' };
 }
@@ -191,20 +197,25 @@ async function riffView({ id }) {
         toast('Riff ajouté au morceau.', { action: { label: 'OUVRIR', run: () => go(`/vault/song/${song.id}`) } });
       } }] });
   }
+  const legacy = (r.tab || '').trim() ? h('details', { class: 'tabed__legacy' }, h('summary', null, 'ANCIENNE TAB EN TEXTE (copier / coller)'),
+    I.tab, h('div', { class: 'btn-row' }, h('button', { class: 'btn btn--sm', type: 'button', onclick: async () => { if (I.tab.value.trim() && !(await confirmBox({ title: 'GABARIT DE TABLATURE', message: 'Remplacer le texte actuel par un gabarit vide ?', confirmLabel: 'REMPLACER' }))) return; I.tab.value = tabTemplate(I.tuning.value); save.touch(); } }, 'INSÉRER UN GABARIT'))) : '';
+  const takesSec = section('PRISES AUDIO', h('div', { class: 'stack' }, lede('Joue, enregistre. ANALYSER propose tempo, tonalité et accords, à reporter d’un geste dans la fiche.'), takes));
+  if (autoRec) requestAnimationFrame(() => takesSec.scrollIntoView({ block: 'start' }));
   const node = h('div', { class: 'stack', style: { gap: '28px' } },
     h('div', null,
       h('div', { class: 'crumb' }, h('a', { href: '#/vault' }, '01 — RIFF VAULT'), ' / RIFF'),
       h('div', { class: 'formhead' }, h('div', { style: { flex: '1 1 380px' } }, I.title), h('div', { class: 'btn-row' }, save.status, favBtn))),
-    h('div', { class: 'form-grid', style: { '--cols': 3 } },
-      field('PROJET', I.project), field('ESPACE', I.space), field('TAGS', I.tags),
-      field('ACCORDAGE', I.tuning), field('TEMPO (BPM)', I.bpm), field('TONALITÉ', h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, I.keyRoot, I.keyScale), { id: 'k' })),
-    section('PROGRESSION', h('div', { class: 'stack' }, field('ACCORDS', I.chords), prog)),
-    section('PRISES AUDIO', takes),
-    section('TABLATURE', h('div', { class: 'stack' }, tabPan.node,
-      h('details', { class: 'tabed__legacy' }, h('summary', null, 'TEXTE LIBRE (ancien champ — copier / coller de TAB)'),
-        I.tab, h('div', { class: 'btn-row' }, h('button', { class: 'btn btn--sm', type: 'button', onclick: async () => { if (I.tab.value.trim() && !(await confirmBox({ title: 'GABARIT DE TABLATURE', message: 'Remplacer le texte actuel par un gabarit vide ?', confirmLabel: 'REMPLACER' }))) return; I.tab.value = tabTemplate(I.tuning.value); save.touch(); } }, 'INSÉRER UN GABARIT'))))),
-    section('PHOTOS', photos.node),
+    h('div', { class: 'inspector' }, field('ACCORDAGE', I.tuning), field('TEMPO (BPM)', I.bpm)),
+    takesSec,
+    section('TABLATURE', h('div', { class: 'stack' }, tabPan.node, legacy)),
     section('NOTES', I.notes),
+    section('PHOTOS', photos.node),
+    h('details', { class: 'drawer', id: 'riff-sort' }, h('summary', null, 'CLASSER — espace, projet, tags'),
+      h('div', { class: 'form-grid', style: { '--cols': 3 } }, field('ESPACE', I.space), field('PROJET', I.project), field('TAGS', I.tags))),
+    h('details', { class: 'drawer', id: 'riff-theory' }, h('summary', null, 'ACCORDS ET TONALITÉ — facultatif'),
+      h('div', { class: 'stack' }, lede('Pour qui connaît les accords : rien ici n’est nécessaire pour enregistrer ou écrire la TAB.'),
+        field('TONALITÉ', h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, I.keyRoot, I.keyScale), { id: 'k' }),
+        field('ACCORDS', I.chords), prog)),
     h('details', { class: 'drawer' }, h('summary', null, 'VERSIONS'), versions.node),
     h('details', { class: 'drawer', id: 'actions' }, h('summary', null, 'ACTIONS'), h('div', { class: 'stack' },
       h('div', { class: 'btn-row' },

@@ -71,6 +71,11 @@
 }
 @media (max-width: 700px) {
   .tabed__grp > .label { min-width: 100%; }
-  .tabed__hint { display: none; }
+  .tabed__keys { display: none; }
   .tabscroll { max-height: 56vh; padding: 10px 6px; }
 }
+
+/* Outils secondaires repliés : mesures, structure, raccourcis */
+.tabed__tools--flat { padding: 0; border: 0; background: none; }
+.tabed__keys .tabed__hint { line-height: 1.7; }
+.tabpanel__foot { justify-content: flex-end; }

@@ -49,6 +49,8 @@ test('tri et utilitaires', () => {
   assert.equal(order('title'), 'acb', 'Abîme, Éclat, Marée (accents ignorés au tri)');
   assert.equal(order('bpm'), 'bac', 'sans tempo en dernier');
   assert.deepEqual(allTags(R), ['crust', 'doom', 'lent', 'rapide'], 'doom / Doom fusionnés');
+  assert.deepEqual(allTags([{ tags: ['Doom'] }, { tags: ['doom'] }]), allTags([{ tags: ['doom'] }, { tags: ['Doom'] }]), 'forme affichée indépendante de l’ordre');
+  assert.deepEqual(allTags([{ tags: ['Doom'] }, { tags: ['Doom'] }, { tags: ['doom'] }]), ['Doom'], 'la forme la plus fréquente gagne');
   assert.equal(activeCount(defaultFilters()), 0);
   assert.equal(activeCount(f({ fav: true, tag: 'x', bpmMin: '10', sort: 'bpm' })), 3, 'le tri ne compte pas comme un filtre');
 });

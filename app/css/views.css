@@ -110,3 +110,54 @@ input[type='text'].titleinput::placeholder { color: var(--cendre); }
 .filters > summary::before { content: '+'; display: inline-block; width: 18px; color: var(--cendre); }
 .filters[open] > summary::before { content: '–'; }
 .filters .toolbar { padding: 0 14px 14px; }
+
+/* Guidage : une phrase d'aide sous un titre de bloc */
+.lede { margin: -4px 0 4px; color: var(--cendre); font-size: 15px; line-height: 1.45; max-width: 70ch; }
+/* Fiche riff : identité musicale en une bande compacte, comme l'en-tête d'une partition */
+.inspector { display: grid; grid-template-columns: repeat(2, minmax(0, 260px)); gap: 12px 14px; padding: 14px; border: 1px solid var(--cendre); background: var(--panneau); }
+@media (max-width: 700px) { .inspector { grid-template-columns: 1fr 1fr; } }
+
+/* Riff Lab : les trois créateurs, gros et évidents */
+.creators { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 26px; border: 1px solid var(--cendre); }
+.creator { display: grid; gap: 2px; padding: 14px 18px 12px; text-decoration: none; color: var(--ivoire); background: var(--panneau); border-right: 1px solid var(--cendre); position: relative; }
+.creator:last-child { border-right: 0; }
+.creator:hover { background: var(--anthracite); }
+.creator__n { font-family: var(--font-data); font-size: 13px; color: var(--cendre); letter-spacing: 0.1em; }
+.creator__t { font-size: clamp(28px, 3.4vw, 44px); line-height: 1; }
+.creator__d { font-size: 14px; color: var(--cendre); }
+.creator[aria-current='page'] { background: var(--anthracite); color: var(--blanc); box-shadow: inset 0 -5px 0 var(--feu); }
+.creator[aria-current='page'] .creator__d { color: var(--ivoire); }
+@media (max-width: 700px) { .creator { padding: 10px 10px 9px; } .creator__d { display: none; } }
+.toolgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.toolcard { display: grid; gap: 6px; padding: 16px 18px; border: 1px solid var(--cendre); background: var(--panneau); text-decoration: none; color: var(--ivoire); }
+.toolcard:hover { border-color: var(--ivoire); background: var(--anthracite); }
+.toolcard__t { font-size: 26px; line-height: 1; }
+.toolcard__d { color: var(--cendre); font-size: 15px; }
+
+/* Créateur de riffs : style en grand, le reste en pastilles, l'action au centre */
+.riffgen__opt { display: grid; gap: 8px; align-content: start; }
+.riffgen__opt > select { width: auto; min-width: 180px; }
+.riffgen__row { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: start; }
+.riffgen__chips .btn[aria-checked='true'] { background: var(--ivoire); color: var(--noir); border-color: var(--ivoire); }
+.chip--big { font-family: var(--font-title); font-size: 22px; letter-spacing: 0.04em; padding: 10px 16px 8px; min-height: 52px; }
+.riffgen__stage { display: grid; gap: 14px; padding: 18px; border: 1px solid var(--ivoire); background: var(--panneau); }
+.riffgen__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn--big { font-size: 16px; min-height: 56px; padding: 0 24px; letter-spacing: 0.14em; }
+.riffgen__info { margin: 0; color: var(--cendre); font-size: 15px; }
+.riffgen__tab .tabbox { font-size: 15px; line-height: 1.3; padding: 14px; }
+@media (max-width: 700px) { .chip--big { font-size: 18px; min-height: 46px; padding: 8px 12px 6px; } .btn--big { flex: 1 1 100%; } }
+
+/* Accueil : trois créateurs, puis une barre légère (enregistrer, reprendre) */
+.mods--makers .mod__t { font-size: clamp(40px, 4.6vw, 64px); }
+.homebar { display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch; margin-top: 26px; }
+.homebar .btn--rec { min-width: 220px; }
+.homebar__resume { flex: 1 1 280px; display: grid; gap: 2px; padding: 12px 16px; border: 1px solid var(--cendre); text-decoration: none; color: var(--ivoire); }
+.homebar__resume:hover { border-color: var(--ivoire); background: var(--anthracite); }
+.homebar__resume b { font-family: var(--font-title); font-size: 26px; font-weight: 400; line-height: 1.05; letter-spacing: 0.03em; }
+.homebar__resume .muted { font-size: 13px; }
+.riffgen__opt { min-width: 0; }
+.riffgen__chips { flex-wrap: wrap; }
+.riffgen__row > .riffgen__opt { max-width: 100%; }
+.riffgen { min-width: 0; }
+.riffgen__stage { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.riffgen__tab { min-width: 0; overflow-x: auto; }

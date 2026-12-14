@@ -24,16 +24,16 @@ export async function tabPanel({ riffId, getRiff, getLegacyText = () => '' }) {
     save = autosaver('tabs', rec.id, () => { const t = editor.getTab(); return { data: t, title: t.title }; }, { delay: 500 });
     editor = tabEditor({ tab: rec.data, fileBase: getRiff().title || 'riff', onChange: () => save.touch() });
     host.append(
-      h('div', { class: 'btn-row tabpanel__head' }, save.status,
-        h('button', { class: 'btn btn--sm', type: 'button', onclick: removeTab }, 'SUPPRIMER LA TABLATURE')),
-      editor.node);
+      h('div', { class: 'btn-row tabpanel__head' }, save.status),
+      editor.node,
+      h('div', { class: 'btn-row tabpanel__foot' }, h('button', { class: 'btn btn--sm', type: 'button', onclick: removeTab }, 'SUPPRIMER LA TABLATURE')));
   }
   function mountEmpty() {
     const strings = h('select', { 'aria-label': 'Nombre de cordes' }, [4, 5, 6, 7, 8].map((n) => h('option', { value: n, selected: n === 6 }, `${n} CORDES`)));
     const legacy = getLegacyText().trim();
     host.append(h('div', { class: 'empty empty--inline' },
       h('b', null, 'AUCUNE TABLATURE ÉDITABLE'),
-      h('p', null, 'Crée une tablature : saisie à la case ou au manche, lecture synchronisée, exports TXT / MIDI / MusicXML / PDF. Elle reste attachée à ce riff.'),
+      h('p', null, 'Écris le riff case par case, au clavier ou sur le manche, puis écoute-le. Exports TXT, MIDI, MusicXML, PDF.'),
       h('div', { class: 'btn-row' }, strings,
         h('button', { class: 'btn btn--solid', type: 'button', onclick: () => createFrom(newTab(Number(strings.value))) }, 'NOUVELLE TABLATURE'),
         legacy ? h('button', { class: 'btn', type: 'button', onclick: convertLegacy }, 'CONVERTIR LE TEXTE EXISTANT') : null)));

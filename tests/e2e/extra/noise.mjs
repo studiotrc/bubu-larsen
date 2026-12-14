@@ -1,7 +1,8 @@
 // NOISE GENERATOR (RIFF LAB › NOISE) : audio réel (AudioWorklet), arrêt d'urgence, presets, aléatoire, rendu, VAULT, persistance.
 export default async function noiseTests({ test, withPage, assert, go, db, until, btn, BASE }) {
   const host = (page) => page.evaluate(() => { const h = document.querySelector('.nz').__host; const a = h.analyser; const b = new Float32Array(a.fftSize); a.getFloatTimeDomainData(b); let s = 0, p = 0; for (const v of b) { s += v * v; p = Math.max(p, Math.abs(v)); } return { mode: h.mode, rms: Math.sqrt(s / b.length), peak: p, panicked: !!h.viz?.meters?.panicked }; });
-  const openNoise = async (page) => { await go(page, '#/lab/noise'); await page.waitForSelector('.nz-bar'); };
+  const openHood = (page) => page.evaluate(() => document.querySelector('#nz-detail')?.setAttribute('open', '')); // moteur détaillé replié par défaut
+  const openNoise = async (page) => { await go(page, '#/lab/noise'); await page.waitForSelector('.nz-bar'); await openHood(page); };
 
   await test('NOISE : l’onglet existe, interface en 4 zones, aucun contrôle sans effet visible, pas de débordement mobile', () => withPage({ viewport: { width: 412, height: 860 }, mobile: true }, async (page) => {
     await openNoise(page);
@@ -33,7 +34,7 @@ export default async function noiseTests({ test, withPage, assert, go, db, until
     await page.selectOption('select[aria-label="Preset"]', 'f:static-wall'); await page.waitForTimeout(400);
     assert.match((await page.locator('.nz-zone').nth(1).innerText()).toUpperCase(), /OVERDRIVE|HARD/);
     await page.selectOption('select[aria-label="Ajouter un module"]', 'delay'); await page.waitForTimeout(900);
-    await page.reload(); await page.waitForSelector('.nz-bar');
+    await page.reload(); await page.waitForSelector('.nz-bar'); await openHood(page);
     assert.match((await page.locator('.nz-zone').nth(1).innerText()).toUpperCase(), /DELAY/, 'l’état est restauré');
   }));
 
@@ -66,7 +67,7 @@ export default async function noiseTests({ test, withPage, assert, go, db, until
     const blob = await db(page, `(await db.getAll('blobs')).filter(b => b.kind === 'audio').length`); assert.equal(blob, 1);
     await page.getByRole('button', { name: 'SAUVER DANS LE JOURNAL' }).click(); await page.locator('.modal input').fill('Test noise'); await page.getByRole('button', { name: 'SAUVER', exact: true }).click();
     const exp = await until(page, `(await db.getAll('experiments')).find(e => e.type === 'noise')`, 20000); assert.equal(exp.title, 'Test noise'); assert.ok(exp.payload.state.chain.length >= 1);
-    await go(page, `#/lab/x/${exp.id}`); await page.waitForSelector('dl.kv'); assert.match(await page.locator('#view').innerText(), /modules/i); await page.getByRole('link', { name: 'ROUVRIR DANS L’OUTIL' }).click(); await page.waitForSelector('.nz-bar');
+    await go(page, `#/lab/x/${exp.id}`); await page.waitForSelector('dl.kv'); assert.match(await page.locator('#view').innerText(), /modules/i); await page.getByRole('link', { name: 'ROUVRIR DANS L’OUTIL' }).click(); await page.waitForSelector('.nz-bar'); await openHood(page);
     assert.match((await page.locator('.nz-zone').nth(1).innerText()).toUpperCase(), /FEEDBACK/);
   }));
 

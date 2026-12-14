@@ -48,11 +48,13 @@ async function songView({ id }) {
   const cur = () => ({ ...song, title: I.title.value.trim() || 'Morceau', tempo: num(I.tempo.value, 30, 300) || 120, notes: I.notes.value, sections: secs });
 
   function riffOptions() { return [['', '— choisir un riff —'], ...riffs.map((r) => [r.id, `${untitled(r)}${tabsByRiff.has(r.id) ? '' : ' (sans TAB)'}`])]; }
+  const picked = new Map();
   function drawSections() {
     secBox.replaceChildren();
     if (!secs.length) secBox.append(empty('AUCUNE SECTION', 'Ajoute une intro, un couplet, un refrain… puis place-y tes riffs.'));
     secs.forEach((sec, si) => {
-      const pick = selectEl(riffOptions(), '', { 'aria-label': `Ajouter un riff à ${sec.name}` });
+      // le choix en cours survit à un redessin (une autre section ajoutée entre-temps ne le perd pas)
+      const pick = selectEl(riffOptions(), picked.get(sec.id) || '', { 'aria-label': `Ajouter un riff à ${sec.name}`, onchange: (e) => picked.set(sec.id, e.target.value) });
       const nameIn = h('input', { type: 'text', value: sec.name, 'aria-label': 'Nom de la section', onchange: (e) => { sec.name = e.target.value.trim() || kindLabel(sec.kind); commit(); } });
       const kindSel = selectEl(SECTION_KINDS, sec.kind, { 'aria-label': 'Type de section', onchange: (e) => { const was = kindLabel(sec.kind); sec.kind = e.target.value; if (sec.name === was) sec.name = kindLabel(sec.kind); commit(); } });
       const mv = (arr, i, d, label) => h('button', { class: 'btn btn--sm btn--icon', type: 'button', 'aria-label': label, disabled: i + d < 0 || i + d >= arr.length, onclick: () => { const next = moveIn(arr, i, i + d); arr.splice(0, arr.length, ...next); commit(); } }, d < 0 ? '↑' : '↓');
@@ -75,7 +77,7 @@ async function songView({ id }) {
             h('div', { class: 'btn-row' }, mv(sec.items, ii, -1, 'Monter le riff'), mv(sec.items, ii, 1, 'Descendre le riff'),
               h('button', { class: 'btn btn--sm btn--icon', type: 'button', 'aria-label': 'Retirer le riff', onclick: () => { sec.items.splice(ii, 1); commit(); } }, '✕')));
         })),
-        h('div', { class: 'btn-row' }, pick, h('button', { class: 'btn btn--sm', type: 'button', onclick: () => { if (!pick.value) { toast('Choisis un riff à ajouter.', { error: true }); return; } sec.items.push(newItem(pick.value)); commit(); } }, '+ AJOUTER LE RIFF'))));
+        h('div', { class: 'btn-row' }, pick, h('button', { class: 'btn btn--sm', type: 'button', onclick: () => { if (!pick.value) { toast('Choisis un riff à ajouter.', { error: true }); return; } sec.items.push(newItem(pick.value)); picked.delete(sec.id); commit(); } }, '+ AJOUTER LE RIFF'))));
     });
   }
 

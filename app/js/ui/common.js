@@ -86,6 +86,9 @@ export function empty(title, text, action) {
   return h('div', { class: 'empty' }, h('b', null, title), h('p', null, text), action ? h('div', { style: { marginTop: '12px' } }, action) : '');
 }
 
+/** Une ligne d'aide sous un titre : à quoi sert le bloc, en une phrase. */
+export const lede = (text) => h('p', { class: 'lede' }, text);
+
 export function section(title, content, actions) {
   return h('section', { class: 'sec' },
     h('div', { class: 'sec__head' }, h('h2', { class: 'display h2' }, title), actions ? h('div', { class: 'actions' }, actions) : ''),

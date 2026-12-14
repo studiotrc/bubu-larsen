@@ -1,7 +1,7 @@
 // Service worker : tout est précaché à l'installation → fonctionnement hors ligne complet dès le premier lancement.
 // La liste PRECACHE et VERSION sont générées par scripts/build.mjs (ne pas éditer entre les marqueurs).
 /*BUILD:START*/
-const VERSION = "3a6e7a19d6";
+const VERSION = "487aed69a5";
 const PRECACHE = [
   "./",
   "./assets/art/emblem-maskable.svg",

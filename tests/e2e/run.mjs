@@ -110,8 +110,11 @@ async function newRiffViaUi(page, title) {
   await go(page, '#/vault');
   await btn(page, 'NOUVEAU RIFF').first().click();
   await page.waitForSelector('input.titleinput');
+  await openRiffDrawers(page);
   if (title) { await page.fill('input.titleinput', title); await saved(page); }
 }
+// fiche riff : CLASSER et ACCORDS ET TONALITÉ sont repliés par défaut (facultatifs)
+const openRiffDrawers = (page) => page.evaluate(() => document.querySelectorAll('#riff-sort, #riff-theory').forEach((d) => d.setAttribute('open', '')));
 
 console.log(`\nBUBU LARSEN — tests E2E (Chrome ${browser.version()}, ${BASE})\n`);
 
@@ -126,11 +129,16 @@ await test('démarrage : accueil, 6 routes, aucune erreur, aucun réseau externe
   assert.match(await page.locator('#view').innerText(), /PAGE INTROUVABLE/);
 }));
 
-await test('accueil : raccourcis REC, deux espaces, modules', () => withPage(async (page) => {
-  const t = await page.locator('#view').innerText();
-  for (const s of ['REC IDÉE', 'REC MONASTR', 'REC PLASTMASSA', 'DERNIERS RIFFS', 'DERNIERS PROJETS', 'DERNIÈRES EXPÉRIENCES', 'CONFIGURATIONS FAVORITES']) assert.ok(t.includes(s), `manque « ${s} »`);
-  assert.equal(await page.locator('a.space').count(), 2);
-  assert.equal(await page.locator('a.mod').count(), 3);
+await test('accueil : les trois créateurs (riffs, son, pédales) en premier, REC IDÉE, reprise du dernier travail', () => withPage(async (page) => {
+  const hrefs = await page.locator('a.mod').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+  assert.deepEqual(hrefs, ['#/lab/riffs', '#/lab/noise', '#/lab/pedals']);
+  assert.ok((await page.locator('#view').innerText()).includes('REC IDÉE'));
+  assert.equal(await page.locator('a.space').count(), 0, 'les espaces sont discrets : plus sur l’accueil');
+  assert.equal(await page.locator('a.homebar__resume').count(), 0);
+  await page.evaluate(async () => { const db = await import('./js/lib/db.js'); await db.save('riffs', { title: 'ANCIEN', takes: [], photos: [] }); await new Promise((r) => setTimeout(r, 20)); await db.save('songs', { title: 'DERNIER MORCEAU', sections: [] }); });
+  await go(page, '#/inexistant'); await go(page, '#/');
+  assert.match(await page.locator('a.homebar__resume').innerText(), /REPRENDRE · MORCEAU[\s\S]*DERNIER MORCEAU/);
+  for (const [href, t] of [['#/lab/pedals', 'TIRER UN PÉDALIER'], ['#/lab/outils', 'FORENSICS']]) { await go(page, href); await page.getByText(t).first().waitFor(); }
 }));
 
 await test('responsive : barre d’onglets en bas sur mobile, menu latéral sur bureau', () => withPage(async (page) => {
@@ -301,9 +309,8 @@ await test('espaces : un riff rattaché à MONASTR apparaît dans son espace et 
   assert.match(await page.locator('#view').innerText(), /RIFFS \(1\)[\s\S]*POUR MONASTR/);
   await go(page, '#/space/plastmassa');
   assert.match(await page.locator('#view').innerText(), /RIFFS \(0\)/);
-  await go(page, '#/');
-  await page.waitForSelector('a.space--monastr');
-  assert.match(await page.locator('a.space--monastr').innerText(), /1 riffs/i);
+  // les espaces sont discrets : plus de carte sur l'accueil, filtre ESPACE dans la bibliothèque
+  await go(page, '#/vault'); await page.getByLabel('Espace', { exact: true }).selectOption('monastr'); await rowsEq(page, 1);
 }));
 
 // =====================================================================================
@@ -340,8 +347,9 @@ await test('enregistrement : lecture réelle (currentTime avance), pause', () =>
   await page.waitForFunction(() => /LIRE/.test(document.querySelector('.player__bar .btn')?.textContent || ''));
 }));
 
-await test('raccourci REC IDÉE : crée le riff et démarre l’enregistrement tout seul', () => withPage(async (page) => {
-  await page.getByRole('button', { name: /REC MONASTR/ }).click();
+await test('raccourci REC (espace MONASTR) : crée le riff et démarre l’enregistrement tout seul', () => withPage(async (page) => {
+  await go(page, '#/space/monastr');
+  await page.getByRole('button', { name: /ENREGISTRER POUR MONASTR/ }).click();
   await page.waitForSelector('.recbar', { timeout: 6000 });
   assert.equal(await db(page, `(await db.getAll('riffs'))[0].space`), 'monastr');
   assert.match(await db(page, `(await db.getAll('riffs'))[0].title`), /^IDÉE \d\d\/\d\d \d\d:\d\d$/);
@@ -760,6 +768,7 @@ await test('TAB : mesures (dupliquer, copier / coller, déplacer, supprimer), re
   await newTabViaUi(page, 'TAB STRUCTURE');
   await btn(page, 'AVANCE AUTO').click(); await focusEd(page);
   await keys(page, '3');
+  await page.locator('.tabed__more summary').click(); // outils de mesures et de structure : repliés par défaut
   await tbtn(page, 'Dupliquer après la sélection').click();
   let t = await tabWhen(page, `t.measures.length === 5`);
   assert.equal(t.measures[1].beats[0].notes[0].f, 3, 'la mesure dupliquée contient la note');
