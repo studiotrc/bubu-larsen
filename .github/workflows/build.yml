@@ -29,7 +29,7 @@ jobs:
         uses: actions/deploy-pages@v4
   dmg:
     needs: tests
-    runs-on: macos-15-intel # les runners macOS arm64 sont saturés (14/12/2026) ; le .dmg reste universel (Intel + Apple Silicon)
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
